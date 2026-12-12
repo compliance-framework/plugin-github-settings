@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.2](https://github.com/compliance-framework/plugin-github-settings/compare/v0.8.1...v0.8.2) (2026-12-12)
+
+
+### Bug Fixes
+
+* **deps:** update security fixes (gomod) [security] ([#44](https://github.com/compliance-framework/plugin-github-settings/issues/44)) ([728f6b8](https://github.com/compliance-framework/plugin-github-settings/commit/728f6b89c7269549b8daf8628d2d909bc79b5f56))
+
 ## [0.8.1](https://github.com/compliance-framework/plugin-github-settings/compare/v0.8.0...v0.8.1) (2026-12-02)
 
 
