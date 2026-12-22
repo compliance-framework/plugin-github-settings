@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.8.2](https://github.com/compliance-framework/plugin-github-settings/compare/v0.8.1...v0.8.2) (2026-12-22)
+
+
+### Bug Fixes
+
+* **deps:** bump agent to v0.10.0 ([#46](https://github.com/compliance-framework/plugin-github-settings/issues/46)) ([c995555](https://github.com/compliance-framework/plugin-github-settings/commit/c9955559eec93580f2c34e5a29e7e86764c5c8b8))
+* **deps:** update security fixes (gomod) [security] ([#44](https://github.com/compliance-framework/plugin-github-settings/issues/44)) ([728f6b8](https://github.com/compliance-framework/plugin-github-settings/commit/728f6b89c7269549b8daf8628d2d909bc79b5f56))
+
 ## [0.8.1](https://github.com/compliance-framework/plugin-github-settings/compare/v0.8.0...v0.8.1) (2026-12-02)
 
 
