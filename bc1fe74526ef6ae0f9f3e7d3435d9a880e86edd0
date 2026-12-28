@@ -1,0 +1,4 @@
+lisa-design:
+- Owners are verified by comparing the complete role=admin list with one page of role=member: anyone in both means GitHub ignored the role filter. One page is enough because both lists are then the same list. Chosen over checking the credential's own membership or permissions, which differs for PATs and App installations.
+- An unverified list (overlap, or the check request failed) is sent as an empty `members` list, never null, with an error that ends the run as failed after the evidence is sent, like a failed member fetch. The agent then shows the error in its own evidence.
+- An empty admin list, and one cut short by a failed page, are not checked: their behaviour is unchanged.
