@@ -2,3 +2,7 @@ lisa-design:
 - Owners are verified by comparing the complete role=admin list with one page of role=member: anyone in both means GitHub ignored the role filter. One page is enough because both lists are then the same list. Chosen over checking the credential's own membership or permissions, which differs for PATs and App installations.
 - An unverified list (overlap, or the check request failed) is sent as an empty `members` list, never null, with an error that ends the run as failed after the evidence is sent, like a failed member fetch. The agent then shows the error in its own evidence.
 - An empty admin list, and one cut short by a failed page, are not checked: their behaviour is unchanged.
+
+lisa-selfreview:
+Pass 1: approve, no code findings (core, go and go-plugin rules checked).
+- For the PR body, not the code: gh_org_owner_count up to v0.4.3 reads input.owners, which the plugin never sends, so it always reports owners_missing. The wrong count shows with the policy on main, which reads input.members.
