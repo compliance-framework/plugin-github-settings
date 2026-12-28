@@ -1,0 +1,2 @@
+lisa-addressed:
+- README: both new sections now say that evidence is still sent but the run is reported as failed when the request fails (CORE-DOC-001, pass 1)
