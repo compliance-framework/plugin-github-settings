@@ -1,0 +1,6 @@
+lisa-design:
+- emulator/ is a Go module of its own, so that the plugin's build, tests, lint and releases do not see it.
+- The harness has no release: go.mod keeps the placeholder v0.0.0 and has no replace line, so the module does not resolve yet.
+- No Makefile target, CI job, script or command is added on purpose until the harness is released.
+- spec/, spec.lock and scope.json are generated and must stay byte-identical; spec.lock has the checksums of the specifications.
+- The differences from GitHub that emulator/README.md lists are known and left as they are.
