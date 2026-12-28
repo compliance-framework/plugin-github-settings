@@ -69,7 +69,7 @@ Plugins read their configuration from environment variables, when the path match
 In the example above, setting an empty token, and an environment variable `CCF_PLUGINS_GITHUB_CONFIG_TOKEN` will use the environment variable.
 
 ```shell
-export CCF_PLUGINS_GITHUB_CONFIG_TOKEN="github_pat_1234..."
+export CCF_PLUGINS_GITHUB_CONFIG_TOKEN="ghp_1234..."
 export CCF_PLUGINS_GITHUB_CONFIG_COLLECT_IP_ALLOW_LIST="false"
 ```
 
