@@ -1,0 +1,3 @@
+lisa-design:
+- SUPERSEDES the earlier note that GitHub publishes no field for SAML enforcement: that was wrong. GitHub exposes it through the enterprise account, GraphQL Enterprise.ownerInfo.samlIdentityProviderSettingOrganizations(value: ENFORCED | CONFIGURED | UNCONFIGURED), visible only to enterprise owners or their classic PATs with read:enterprise or admin:enterprise. The Organization object and the REST descriptions do not expose it. This plugin does not query the enterprise account, so it still sends no sso.enforced value and must not infer one.
+- The maintainer decided that the SSO policy checks only sso.enabled, in a separate policies PR; enforcement is no longer an open question here.
