@@ -4,3 +4,6 @@ lisa-design:
 - No sso.enforced value is sent, inferred or defaulted: GitHub publishes no field for SAML enforcement of an organization. What policies should do about it is an open decision for the maintainers.
 - A null samlIdentityProvider without errors stays enabled: false, because GitHub answers "not configured" and "not visible to this token" the same way; a null organization or any GraphQL error makes sso null plus an accumulated error.
 - fetchIPAllowList only moved onto the shared GraphQL helper; its behaviour is unchanged on purpose.
+
+lisa-selfreview:
+- pass 1 [README does not say that a failed request marks the plugin run as failed] README.md: A token without the permission for the new endpoint, or that GitHub refuses for the SAML query, now makes Eval return the accumulated error after the evidence is sent, so the agent marks the run failed. The README only says the plugin continues with partial data.
