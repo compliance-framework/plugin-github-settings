@@ -71,6 +71,7 @@ state:
       object:
         login: "owner-{{n}}"
         role: admin
+        public: false
         id: { $id: "owner-{{n}}" }
         node_id: { $id: "owner-{{n}}" }
         gravatar_id: ""
@@ -92,6 +93,7 @@ state:
       object:
         login: member-1
         role: member
+        public: true
         id: { $id: member-1 }
         node_id: { $id: member-1 }
         gravatar_id: ""

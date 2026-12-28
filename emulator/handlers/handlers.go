@@ -40,39 +40,41 @@ func getOrganization(r *kit.Request) (*kit.Response, error) {
 	return kit.JSON(http.StatusOK, r.Store.Public("organization", org)), nil
 }
 
-func listOf(r *kit.Request, resource string, holds func(kit.Object) bool) ([]kit.Object, error) {
+// listMembers answers a credential that may not read the members with the public ones, and then ignores role, as GitHub
+// was seen to do for a login outside the organization.
+func listMembers(r *kit.Request) (*kit.Response, error) {
+	if _, ok := r.Store.Get("organization", r.Path["org"]); !ok {
+		return nil, kit.NotFound()
+	}
+	role, filter := r.Query.Get("role"), r.Query.Get("filter")
+	inside := r.Actor.Can("members", "read")
+	members := []kit.Object{}
+	for _, m := range r.Store.List("member", r.Path["org"]) {
+		listed := m["public"] == true
+		if inside {
+			listed = role == "" || role == "all" || role == m["role"]
+		}
+		// Everybody here has a second factor, so the 2fa filters find nobody.
+		if listed && (filter == "" || filter == "all") {
+			members = append(members, r.Store.Public("member", m))
+		}
+	}
+	return kit.Page(r, members)
+}
+
+func listTeams(r *kit.Request) (*kit.Response, error) {
 	if _, ok := r.Store.Get("organization", r.Path["org"]); !ok {
 		return nil, kit.NotFound()
 	}
 	if !r.Actor.Can("members", "read") {
 		return nil, kit.Forbidden()
 	}
-	out := []kit.Object{}
-	for _, object := range r.Store.List(resource, r.Path["org"]) {
-		if holds(object) {
-			out = append(out, r.Store.Public(resource, object))
-		}
-	}
-	return out, nil
-}
-
-func listMembers(r *kit.Request) (*kit.Response, error) {
-	role, filter := r.Query.Get("role"), r.Query.Get("filter")
-	members, err := listOf(r, "member", func(m kit.Object) bool {
-		// Everybody here has a second factor, so the 2fa filters find nobody.
-		return (role == "" || role == "all" || role == m["role"]) && (filter == "" || filter == "all")
-	})
-	if err != nil {
-		return nil, err
-	}
-	return kit.Page(r, members)
-}
-
-func listTeams(r *kit.Request) (*kit.Response, error) {
 	kind := r.Query.Get("team_type")
-	teams, err := listOf(r, "team", func(t kit.Object) bool { return kind == "" || kind == "all" || kind == t["type"] })
-	if err != nil {
-		return nil, err
+	teams := []kit.Object{}
+	for _, t := range r.Store.List("team", r.Path["org"]) {
+		if kind == "" || kind == "all" || kind == t["type"] {
+			teams = append(teams, r.Store.Public("team", t))
+		}
 	}
 	return kit.Page(r, teams)
 }

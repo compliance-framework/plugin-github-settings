@@ -50,8 +50,9 @@ in as a GitHub App.
 | `private-config-off` | The configuration for private repositories has everything off |
 | `public-config-only` | Gists only, and a default configuration for public repositories only |
 | `privacy-missing` | A team without its visibility, which the specification allows |
-| `no-members` | The credential may not read members and teams |
+| `no-members` | The credential may not read teams, and sees only the public members |
 | `not-an-owner` | The credential belongs to nobody who owns the organization |
+| `outsider` | The credential belongs to nobody in the organization, which has six owners and shows one ordinary member |
 | `token-revoked` | The token is refused at the first call, `orgs/get` |
 | `org-fails` | The organization cannot be read |
 | `members-fail` | The members cannot be read |
@@ -71,9 +72,10 @@ in as a GitHub App.
   organization owners, their classic tokens with `read:org` or `admin:org`, and Apps with access to *members*.
 - **Who may read the IP allow list.** The emulator again asks only for the *administration* permission, whatever the
   kind of credential. The plugin's README says that GitHub refuses fine-grained tokens and App installation tokens.
-- **Members without access.** Without the *members* permission the emulator refuses `orgs/list-members` with 403. GitHub
-  documents that this endpoint also works without it, for public members. For a login outside the organization it was
-  seen to answer 200 and to ignore `role=admin`, so public members can look like owners. No scenario here plays this.
+- **Members without access.** Without the *members* permission the emulator answers `orgs/list-members` with the public
+  members and ignores `role`. GitHub documents that public members need no permission, and was seen to ignore
+  `role=admin` for a login outside the organization. For an App or a fine-grained token without the permission
+  this is an assumption.
 - **Secret teams.** The emulator lists every team to a credential that may read members. GitHub lists only the teams that
   are visible to the caller, so a token that is not an owner's can miss secret ones.
 - **What `orgs/get` leaves out.** GitHub documents that only an owner sees the full details, but not which fields
