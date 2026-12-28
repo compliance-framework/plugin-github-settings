@@ -13,6 +13,8 @@ It authenticates to a GitHub organization with a personal access token or as a G
 
   GitHub does not list fine-grained Personal Access Tokens among the credentials that can see the [SAML single sign-on data](#saml-single-sign-on-data).
 
+  To a credential without access to the organization's members, GitHub lists the public members instead of the owners. The plugin detects this, sends an empty `members` list to policies and reports the run as failed, so `gh_org_owner_count` reports missing owner data instead of a wrong count.
+
 ### SAML single sign-on data
 
 The plugin reads the organization's SAML identity provider from GitHub's GraphQL API (`Organization.samlIdentityProvider`) and sends it to policies as `sso`. GitHub shows it only to:
