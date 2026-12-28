@@ -21,7 +21,7 @@ The plugin reads the organization's SAML identity provider from GitHub's GraphQL
 GitHub does not list fine-grained Personal Access Tokens among the credentials that can see it, so use one of the above if SSO policies are required.
 
 - When GitHub returns no identity provider and no error, the plugin sends `sso.enabled: false`. GitHub gives the same answer when none is configured and when the token is not allowed to see it, so check the token before treating this as a finding.
-- When the query fails, `sso` is `null`, the plugin continues with partial data, and policies that depend on `sso` should report a skip reason.
+- When the query fails, `sso` is `null`, and policies that depend on `sso` should report a skip reason. The plugin still sends its evidence, but reports the run as failed.
 - GitHub does not publish whether SAML is enforced for the organization, so the plugin does not send an `enforced` value. Policies that require one, such as `gh_org_sso_enabled`, report a violation even when an identity provider is configured.
 - An identity provider configured on the enterprise account, rather than on the organization, is not collected.
 
@@ -32,7 +32,7 @@ The plugin sends the response of [`GET /orgs/{org}/code-security/configurations/
 - a Classic Personal Access Token with the `read:org` scope
 - a fine-grained Personal Access Token or GitHub App installation token with read-only *Administration* organization permission
 
-An organization without defaults gives an empty list. If the request fails, the plugin continues with partial data and leaves `default_security_configs` out; policies that depend on it, such as `gh_org_secret_scanning_enabled` and `gh_org_secret_dependabot_alerts`, then report a violation, so check the plugin's log for collection errors first.
+An organization without defaults gives an empty list. If the request fails, the plugin leaves `default_security_configs` out and still sends its evidence, but reports the run as failed. Policies that depend on this data, such as `gh_org_secret_scanning_enabled` and `gh_org_secret_dependabot_alerts`, then report a violation, so check the plugin's log for collection errors first.
 
 ### IP allow-list data
 
