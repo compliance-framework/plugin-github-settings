@@ -1,0 +1,6 @@
+lisa-design:
+- Only endpoints and fields GitHub publishes are used, through go-github's typed method where one exists: GET /orgs/{org}/code-security/configurations/defaults and GraphQL Organization.samlIdentityProvider. GET /orgs/{org}/sso is in no published GitHub API description and must not come back.
+- default_security_configs is never sent as null, because the policies iterate over it and null would silently pass: a successful empty answer is [], a failed fetch leaves the key out (omitzero on the slice).
+- No sso.enforced value is sent, inferred or defaulted: GitHub publishes no field for SAML enforcement of an organization. What policies should do about it is an open decision for the maintainers.
+- A null samlIdentityProvider without errors stays enabled: false, because GitHub answers "not configured" and "not visible to this token" the same way; a null organization or any GraphQL error makes sso null plus an accumulated error.
+- fetchIPAllowList only moved onto the shared GraphQL helper; its behaviour is unchanged on purpose.
