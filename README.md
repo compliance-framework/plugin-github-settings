@@ -34,7 +34,7 @@ The plugin sends the response of [`GET /orgs/{org}/code-security/configurations/
 - a Classic Personal Access Token with the `read:org` scope
 - a fine-grained Personal Access Token or GitHub App installation token with read-only *Administration* organization permission
 
-An organization without defaults gives an empty list. If the request fails, the plugin leaves `default_security_configs` out and still sends its evidence, but reports the run as failed. Policies that depend on this data, such as `gh_org_secret_scanning_enabled` and `gh_org_secret_dependabot_alerts`, then report a violation, so check the plugin's log for collection errors first.
+An organization without defaults gives an empty list. If the request fails, the plugin leaves `default_security_configs` out and still sends its evidence, but reports the run as failed. Policies that depend on this data, such as `gh_org_secret_scanning_enabled` and `gh_org_secret_dependabot_alerts`, then report a skip reason instead of evaluating incomplete evidence, and the agent's own evidence shows the plugin's error. Policy releases up to v0.4.3 report a violation instead.
 
 ### IP allow-list data
 
