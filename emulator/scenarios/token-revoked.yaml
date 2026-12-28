@@ -2,7 +2,7 @@ apiVersion: harness.ccf.dev/v1alpha1
 kind: Scenario
 metadata:
   name: token-revoked
-  description: Every call is refused
+  description: The token is refused at the first call, orgs/get
 extends: baseline
 state: {}
 faults:

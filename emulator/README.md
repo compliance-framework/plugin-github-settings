@@ -6,7 +6,7 @@ testing the plugin without a GitHub organization or a real credential.
 **It cannot run yet.** It is written against the CCF plugin harness
 ([ccf-plugin-harness](https://github.com/compliance-framework/ccf-plugin-harness)), which has no release. The version in
 `go.mod` is a placeholder, so this module does not resolve or build until it names a release. It is a Go module of its
-own, so the plugin's build, tests and releases do not include it.
+own, so the plugin's build and tests do not include it. The vulnerability scan does read its `go.mod`.
 
 ## Layout
 
@@ -56,7 +56,7 @@ in as a GitHub App.
 | `org-fails` | The organization cannot be read |
 | `members-fail` | The members cannot be read |
 | `teams-page-2-fails` | The second page of the teams fails, where the secret team is |
-| `sso-fails` | The fourth call fails, which is the one for SSO |
+| `sso-fails` | The first GraphQL call fails, which is the one for SSO |
 | `graphql-error` | GraphQL answers with errors and the status 200 |
 | `rate-limited` | The rate limit is reached at the teams |
 | `secondary-limit` | A secondary rate limit is reached at the teams |
@@ -71,6 +71,11 @@ in as a GitHub App.
   organization owners, their classic tokens with `read:org` or `admin:org`, and Apps with access to *members*.
 - **Who may read the IP allow list.** The emulator again asks only for the *administration* permission, whatever the
   kind of credential. The plugin's README says that GitHub refuses fine-grained tokens and App installation tokens.
+- **Members without access.** Without the *members* permission the emulator refuses `orgs/list-members` with 403. GitHub
+  documents that this endpoint also works without it, for public members. For a login outside the organization it was
+  seen to answer 200 and to ignore `role=admin`, so public members can look like owners. No scenario here plays this.
+- **Secret teams.** The emulator lists every team to a credential that may read members. GitHub lists only the teams that
+  are visible to the caller, so a token that is not an owner's can miss secret ones.
 - **What `orgs/get` leaves out.** GitHub documents that only an owner sees the full details, but not which fields
   others miss. The list in `handlers/handlers.go` (`ownerOnly`) is an assumption.
 - **A rate limit on GraphQL.** The emulator answers with the status 403, as for REST. GitHub documents 200 with an error

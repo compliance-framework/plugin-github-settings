@@ -102,8 +102,8 @@ state:
     repeat: 1
     object:
       id:
-        $id: example-org/192.0.2.0/24
-      allowListValue: 192.0.2.0/24
+        $id: example-org/203.0.113.0/24
+      allowListValue: 203.0.113.0/24
       name: Last
       isActive: true
       createdAt: '2025-01-15T12:00:00Z'
