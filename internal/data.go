@@ -32,8 +32,8 @@ type GithubData struct {
 	SSO         *OrgSSO              `json:"sso"`
 	IPAllowList *[]IPAllowListEntry  `json:"ip_allow_list"`
 
-	// DefaultSecurityConfigs is GitHub's response as is. It must never be sent as null: policies iterate over
-	// it, so null would silently pass. omitzero leaves a nil slice (not collected) out and keeps an empty one
+	// DefaultSecurityConfigs is GitHub's response as is. It must never be sent as null: policy releases up to
+	// v0.4.3 would silently pass on null. omitzero leaves a nil slice (not collected) out and keeps an empty one
 	// (no defaults set) as [].
 	DefaultSecurityConfigs []*github.CodeSecurityConfigurationWithDefaultForNewRepos `json:"default_security_configs,omitzero"`
 }
