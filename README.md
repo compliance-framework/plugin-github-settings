@@ -7,9 +7,11 @@ It authenticates to a GitHub organization with a personal access token or as a G
 ## Prerequisites
 
 - GoReleaser https://goreleaser.com/install/
-- A Github Fine Grain Personal Access Token, or a GitHub App with the equivalent read-only organization permissions (Administration, Members), with the following scopes:
-  - `read:org` for the organization to be queried. Note - you _might_ need to be an administrator of the GH Org to work correctly
-  - `read:members` to be able to read teams
+- One of these GitHub credentials for the organization to be queried:
+  - a GitHub App with the read-only organization permissions *Administration* and *Members*
+  - a Classic Personal Access Token with the `read:org` scope that belongs to an organization owner
+
+  GitHub does not list fine-grained Personal Access Tokens among the credentials that can see the [SAML single sign-on data](#saml-single-sign-on-data).
 
 ### SAML single sign-on data
 
@@ -22,7 +24,7 @@ GitHub does not list fine-grained Personal Access Tokens among the credentials t
 
 - When GitHub returns no identity provider and no error, the plugin sends `sso.enabled: false`. GitHub gives the same answer when none is configured and when the token is not allowed to see it, so check the token before treating this as a finding.
 - When the query fails, `sso` is `null`, and policies that depend on `sso` should report a skip reason. The plugin still sends its evidence, but reports the run as failed.
-- GitHub does not publish whether SAML is enforced for the organization, so the plugin does not send an `enforced` value. Policies that require one, such as `gh_org_sso_enabled`, report a violation even when an identity provider is configured.
+- GitHub exposes SAML enforcement only through the enterprise account ([`EnterpriseOwnerInfo.samlIdentityProviderSettingOrganizations`](https://docs.github.com/en/graphql/reference/enterprise-admin#object-enterpriseownerinfo)), which this plugin does not query, so it does not send an `enforced` value.
 - An identity provider configured on the enterprise account, rather than on the organization, is not collected.
 
 ### Default code security configurations

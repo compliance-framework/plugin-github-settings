@@ -78,7 +78,7 @@ func (df DataFetcher) FetchData(ctx context.Context, organization string, collec
 
 	steps = append(steps, &proto.Step{
 		Title:       "Get SSO Configuration",
-		Description: "Fetches the organization's SAML identity provider via the GitHub GraphQL API. GitHub does not publish whether SAML SSO is enforced, so enforcement is not collected",
+		Description: "Fetches the organization's SAML identity provider via the GitHub GraphQL API. GitHub exposes SAML enforcement only through the enterprise account, which this plugin does not query",
 		Remarks:     policy_manager.Pointer("More information: https://docs.github.com/en/graphql/reference/orgs#object-organizationidentityprovider"),
 	})
 
@@ -221,7 +221,8 @@ func (df DataFetcher) fetchSSO(ctx context.Context, organization string) (*OrgSS
 		return &OrgSSO{Enabled: false}, nil
 	}
 
-	// GitHub publishes no field that says whether SAML is enforced, so none is sent.
+	// GitHub exposes SAML enforcement only through the enterprise account
+	// (EnterpriseOwnerInfo.samlIdentityProviderSettingOrganizations), which this plugin does not query.
 	return &OrgSSO{
 		Enabled:   true,
 		SSOURL:    provider.SSOURL,

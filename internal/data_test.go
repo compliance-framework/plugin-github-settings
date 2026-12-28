@@ -286,7 +286,7 @@ func TestFetchDataSSO(t *testing.T) {
 	tests := map[string]struct {
 		status  int
 		body    string
-		want    interface{} // exact JSON value, so an unpublished key such as "enforced" fails the test
+		want    interface{} // exact JSON value, so a key that is not collected, such as "enforced", fails the test
 		wantErr string
 	}{
 		"identity provider": {
