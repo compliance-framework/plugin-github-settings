@@ -7,9 +7,34 @@ It authenticates to a GitHub organization with a personal access token or as a G
 ## Prerequisites
 
 - GoReleaser https://goreleaser.com/install/
-- A Github Fine Grain Personal Access Token, or a GitHub App with the equivalent read-only organization permissions (Administration, Members), with the following scopes:
-  - `read:org` for the organization to be queried. Note - you _might_ need to be an administrator of the GH Org to work correctly
-  - `read:members` to be able to read teams
+- One of these GitHub credentials for the organization to be queried:
+  - a GitHub App with the read-only organization permissions *Administration* and *Members*
+  - a Classic Personal Access Token with the `read:org` scope that belongs to an organization owner
+
+  GitHub does not list fine-grained Personal Access Tokens among the credentials that can see the [SAML single sign-on data](#saml-single-sign-on-data).
+
+### SAML single sign-on data
+
+The plugin reads the organization's SAML identity provider from GitHub's GraphQL API (`Organization.samlIdentityProvider`) and sends it to policies as `sso`. GitHub shows it only to:
+
+- organization owners' Classic Personal Access Tokens with the `read:org` or `admin:org` scope
+- GitHub App installation tokens with read or write access to *Members*
+
+GitHub does not list fine-grained Personal Access Tokens among the credentials that can see it, so use one of the above if SSO policies are required.
+
+- When GitHub returns no identity provider and no error, the plugin sends `sso.enabled: false`. GitHub gives the same answer when none is configured and when the token is not allowed to see it, so check the token before treating this as a finding.
+- When the query fails, `sso` is `null`, and policies that depend on `sso` should report a skip reason. The plugin still sends its evidence, but reports the run as failed.
+- GitHub exposes SAML enforcement only through the enterprise account ([`EnterpriseOwnerInfo.samlIdentityProviderSettingOrganizations`](https://docs.github.com/en/graphql/reference/enterprise-admin#object-enterpriseownerinfo)), which this plugin does not query, so it does not send an `enforced` value.
+- An identity provider configured on the enterprise account, rather than on the organization, is not collected.
+
+### Default code security configurations
+
+The plugin sends the response of [`GET /orgs/{org}/code-security/configurations/defaults`](https://docs.github.com/en/rest/code-security/configurations?apiVersion=2022-11-28#get-default-code-security-configurations) to policies as `default_security_configs`. GitHub requires the caller to be an organization administrator or security manager, with one of:
+
+- a Classic Personal Access Token with the `read:org` scope
+- a fine-grained Personal Access Token or GitHub App installation token with read-only *Administration* organization permission
+
+An organization without defaults gives an empty list. If the request fails, the plugin leaves `default_security_configs` out and still sends its evidence, but reports the run as failed. Policies that depend on this data, such as `gh_org_secret_scanning_enabled` and `gh_org_secret_dependabot_alerts`, then report a violation, so check the plugin's log for collection errors first.
 
 ### IP allow-list data
 
@@ -44,7 +69,7 @@ Plugins read their configuration from environment variables, when the path match
 In the example above, setting an empty token, and an environment variable `CCF_PLUGINS_GITHUB_CONFIG_TOKEN` will use the environment variable.
 
 ```shell
-export CCF_PLUGINS_GITHUB_CONFIG_TOKEN="github_pat_1234..."
+export CCF_PLUGINS_GITHUB_CONFIG_TOKEN="ghp_1234..."
 export CCF_PLUGINS_GITHUB_CONFIG_COLLECT_IP_ALLOW_LIST="false"
 ```
 

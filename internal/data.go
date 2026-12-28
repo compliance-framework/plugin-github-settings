@@ -31,6 +31,11 @@ type GithubData struct {
 	Members     []*github.User       `json:"members"`
 	SSO         *OrgSSO              `json:"sso"`
 	IPAllowList *[]IPAllowListEntry  `json:"ip_allow_list"`
+
+	// DefaultSecurityConfigs is GitHub's response as is. It must never be sent as null: policies iterate over
+	// it, so null would silently pass. omitzero leaves a nil slice (not collected) out and keeps an empty one
+	// (no defaults set) as [].
+	DefaultSecurityConfigs []*github.CodeSecurityConfigurationWithDefaultForNewRepos `json:"default_security_configs,omitzero"`
 }
 
 type DataFetcher struct {
@@ -73,8 +78,14 @@ func (df DataFetcher) FetchData(ctx context.Context, organization string, collec
 
 	steps = append(steps, &proto.Step{
 		Title:       "Get SSO Configuration",
-		Description: "Fetches the SAML SSO configuration for the organization to verify identity provider enforcement",
-		Remarks:     policy_manager.Pointer("More information: https://docs.github.com/en/enterprise-cloud@latest/organizations/managing-saml-single-sign-on-for-your-organization/about-identity-and-access-management-with-saml-single-sign-on"),
+		Description: "Fetches the organization's SAML identity provider via the GitHub GraphQL API. GitHub exposes SAML enforcement only through the enterprise account, which this plugin does not query",
+		Remarks:     policy_manager.Pointer("More information: https://docs.github.com/en/graphql/reference/orgs#object-organizationidentityprovider"),
+	})
+
+	steps = append(steps, &proto.Step{
+		Title:       "Get Default Code Security Configurations",
+		Description: "Using the client's native APIs, get the code security configurations applied by default to new repositories in the organization",
+		Remarks:     policy_manager.Pointer("More information about data being sent back can be found here: https://docs.github.com/en/rest/code-security/configurations?apiVersion=2022-11-28#get-default-code-security-configurations"),
 	})
 
 	if collectIPAllowList {
@@ -138,6 +149,12 @@ func (df DataFetcher) FetchData(ctx context.Context, organization string, collec
 		ssoData = nil
 	}
 
+	defaultSecurityConfigs, err := df.fetchDefaultSecurityConfigs(ctx, organization)
+	if err != nil {
+		df.logger.Warn("Skipping default code security configurations collection after GitHub API error", "org", organization, "error", err)
+		accumulatedErrors = errors.Join(accumulatedErrors, fmt.Errorf("failed to fetch default code security configurations: %w", err))
+	}
+
 	var ipAllowList []IPAllowListEntry
 	if collectIPAllowList {
 		ipAllowList, err = df.fetchIPAllowList(ctx, organization)
@@ -154,50 +171,94 @@ func (df DataFetcher) FetchData(ctx context.Context, organization string, collec
 		Members:     allAdminMembers,
 		SSO:         ssoData,
 		IPAllowList: &ipAllowList,
+
+		DefaultSecurityConfigs: defaultSecurityConfigs,
 	}, steps, accumulatedErrors
 }
 
+// fetchDefaultSecurityConfigs returns a non-nil slice on success and nil on failure.
+func (df DataFetcher) fetchDefaultSecurityConfigs(ctx context.Context, organization string) ([]*github.CodeSecurityConfigurationWithDefaultForNewRepos, error) {
+	configs, _, err := df.client.Organizations.ListDefaultCodeSecurityConfigurations(ctx, organization)
+	if err != nil {
+		return nil, err
+	}
+	if configs == nil {
+		configs = make([]*github.CodeSecurityConfigurationWithDefaultForNewRepos, 0)
+	}
+	return configs, nil
+}
+
 func (df DataFetcher) fetchSSO(ctx context.Context, organization string) (*OrgSSO, error) {
-	type samlIdentityProvider struct {
-		SSOURL    string `json:"sso_url"`
-		Issuer    string `json:"issuer"`
-		IDPCertID string `json:"idp_cert_fingerprint"`
-	}
-	type ssoResponse struct {
-		SAMLIdentityProvider *samlIdentityProvider `json:"saml_identity_provider"`
-	}
-
-	url := fmt.Sprintf("orgs/%s/sso", organization)
-	req, err := df.client.NewRequest(ctx, http.MethodGet, url, nil)
-	if err != nil {
-		return nil, fmt.Errorf("building SSO request: %w", err)
+	var data struct {
+		Organization *struct {
+			SAMLIdentityProvider *struct {
+				SSOURL string `json:"ssoUrl"`
+				Issuer string `json:"issuer"`
+			} `json:"samlIdentityProvider"`
+		} `json:"organization"`
 	}
 
-	var ssoResp ssoResponse
-	httpResp, err := df.client.Do(req, &ssoResp)
-	if err != nil {
-		if httpResp != nil && httpResp.StatusCode == http.StatusNotFound {
-			return &OrgSSO{Enabled: false}, nil
+	query := `query($login: String!) {
+		organization(login: $login) {
+			samlIdentityProvider {
+				ssoUrl
+				issuer
+			}
 		}
-		return nil, fmt.Errorf("fetching SSO config: %w", err)
+	}`
+
+	if err := df.queryGraphQL(ctx, query, map[string]interface{}{"login": organization}, &data); err != nil {
+		return nil, fmt.Errorf("querying SAML identity provider: %w", err)
+	}
+	if data.Organization == nil {
+		return nil, fmt.Errorf("GraphQL response has no organization %q", organization)
 	}
 
-	if ssoResp.SAMLIdentityProvider == nil {
+	// GitHub answers null without an error both when no identity provider is configured and when the token may
+	// not see it, so "disabled" can also mean "not visible". The README lists the tokens that can see it.
+	provider := data.Organization.SAMLIdentityProvider
+	if provider == nil {
 		return &OrgSSO{Enabled: false}, nil
 	}
 
+	// GitHub exposes SAML enforcement only through the enterprise account
+	// (EnterpriseOwnerInfo.samlIdentityProviderSettingOrganizations), which this plugin does not query.
 	return &OrgSSO{
 		Enabled:   true,
-		SSOURL:    ssoResp.SAMLIdentityProvider.SSOURL,
-		IDPIssuer: ssoResp.SAMLIdentityProvider.Issuer,
+		SSOURL:    provider.SSOURL,
+		IDPIssuer: provider.Issuer,
 	}, nil
 }
 
-func (df DataFetcher) fetchIPAllowList(ctx context.Context, organization string) ([]IPAllowListEntry, error) {
-	type graphqlRequest struct {
+// queryGraphQL runs a query against the GitHub GraphQL API and decodes the response's data into data, a pointer.
+// GraphQL reports failures with HTTP 200, so data may only be used when the returned error is nil.
+func (df DataFetcher) queryGraphQL(ctx context.Context, query string, variables map[string]interface{}, data interface{}) error {
+	body := struct {
 		Query     string                 `json:"query"`
 		Variables map[string]interface{} `json:"variables"`
+	}{Query: query, Variables: variables}
+
+	req, err := df.client.NewRequest(ctx, http.MethodPost, "graphql", body)
+	if err != nil {
+		return fmt.Errorf("building GraphQL request: %w", err)
 	}
+
+	response := struct {
+		Data   interface{} `json:"data"`
+		Errors []struct {
+			Message string `json:"message"`
+		} `json:"errors"`
+	}{Data: data}
+	if _, err := df.client.Do(req, &response); err != nil {
+		return fmt.Errorf("executing GraphQL query: %w", err)
+	}
+	if len(response.Errors) > 0 {
+		return fmt.Errorf("GraphQL error: %s", response.Errors[0].Message)
+	}
+	return nil
+}
+
+func (df DataFetcher) fetchIPAllowList(ctx context.Context, organization string) ([]IPAllowListEntry, error) {
 	type ipAllowListEntryNode struct {
 		AllowListValue string `json:"allowListValue"`
 		IsActive       bool   `json:"isActive"`
@@ -218,12 +279,6 @@ func (df DataFetcher) fetchIPAllowList(ctx context.Context, organization string)
 	}
 	type graphqlData struct {
 		Organization orgNode `json:"organization"`
-	}
-	type graphqlResponse struct {
-		Data   graphqlData `json:"data"`
-		Errors []struct {
-			Message string `json:"message"`
-		} `json:"errors"`
 	}
 
 	query := `query($login: String!, $after: String) {
@@ -247,30 +302,16 @@ func (df DataFetcher) fetchIPAllowList(ctx context.Context, organization string)
 	entries := make([]IPAllowListEntry, 0)
 	var after *string
 	for {
-		gqlQuery := graphqlRequest{
-			Query: query,
-			Variables: map[string]interface{}{
-				"login": organization,
-				"after": after,
-			},
+		var data graphqlData
+		variables := map[string]interface{}{
+			"login": organization,
+			"after": after,
+		}
+		if err := df.queryGraphQL(ctx, query, variables, &data); err != nil {
+			return nil, fmt.Errorf("querying IP allow-list entries: %w", err)
 		}
 
-		req, err := df.client.NewRequest(ctx, http.MethodPost, "graphql", gqlQuery)
-		if err != nil {
-			return nil, fmt.Errorf("building IP allow-list GraphQL request: %w", err)
-		}
-
-		var gqlResp graphqlResponse
-		_, err = df.client.Do(req, &gqlResp)
-		if err != nil {
-			return nil, fmt.Errorf("executing IP allow-list GraphQL query: %w", err)
-		}
-
-		if len(gqlResp.Errors) > 0 {
-			return nil, fmt.Errorf("GraphQL error: %s", gqlResp.Errors[0].Message)
-		}
-
-		connection := gqlResp.Data.Organization.IPAllowListEntries
+		connection := data.Organization.IPAllowListEntries
 		for _, edge := range connection.Edges {
 			entries = append(entries, IPAllowListEntry{
 				AllowListValue: edge.Node.AllowListValue,

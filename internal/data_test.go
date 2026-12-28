@@ -3,8 +3,11 @@ package internal
 import (
 	"context"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/google/go-github/v93/github"
@@ -54,7 +57,7 @@ func TestFetchDataSkipsOptionalCollectionErrors(t *testing.T) {
 		case "/orgs/acme":
 			w.Header().Set("Content-Type", "application/json")
 			_, _ = w.Write([]byte(`{"login":"acme","name":"Acme","url":"https://api.github.com/orgs/acme"}`))
-		case "/orgs/acme/teams", "/orgs/acme/members", "/orgs/acme/sso", "/graphql":
+		case "/orgs/acme/teams", "/orgs/acme/members", "/orgs/acme/code-security/configurations/defaults", "/graphql":
 			optionalRequests[r.URL.Path]++
 			http.Error(w, "optional data unavailable", http.StatusInternalServerError)
 		default:
@@ -92,27 +95,36 @@ func TestFetchDataSkipsOptionalCollectionErrors(t *testing.T) {
 	if len(steps) == 0 {
 		t.Fatal("steps should still describe the collection activity")
 	}
-	for _, path := range []string{"/orgs/acme/teams", "/orgs/acme/members", "/orgs/acme/sso", "/graphql"} {
-		if optionalRequests[path] != 1 {
-			t.Fatalf("%s requests = %d, want 1", path, optionalRequests[path])
+	for path, want := range map[string]int{
+		"/orgs/acme/teams":   1,
+		"/orgs/acme/members": 1,
+		"/orgs/acme/code-security/configurations/defaults": 1,
+		"/graphql": 2, // SSO and IP allow-list
+	} {
+		if optionalRequests[path] != want {
+			t.Fatalf("%s requests = %d, want %d", path, optionalRequests[path], want)
 		}
 	}
 }
 
 func TestFetchDataDoesNotCollectIPAllowListWhenDisabled(t *testing.T) {
-	graphqlRequests := 0
+	ipAllowListRequests := 0
 	client, cleanup := testGithubClient(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		switch r.URL.Path {
 		case "/orgs/acme":
 			_, _ = w.Write([]byte(`{"login":"acme","name":"Acme","url":"https://api.github.com/orgs/acme"}`))
-		case "/orgs/acme/teams", "/orgs/acme/members":
+		case "/orgs/acme/teams", "/orgs/acme/members", "/orgs/acme/code-security/configurations/defaults":
 			_, _ = w.Write([]byte(`[]`))
-		case "/orgs/acme/sso":
-			http.NotFound(w, r)
 		case "/graphql":
-			graphqlRequests++
-			t.Fatalf("GraphQL IP allow-list request should not be made when collection is disabled")
+			body, err := io.ReadAll(r.Body)
+			if err != nil {
+				t.Errorf("reading GraphQL request: %v", err)
+			}
+			if strings.Contains(string(body), "ipAllowListEntries") {
+				ipAllowListRequests++
+			}
+			_, _ = w.Write([]byte(`{"data":{"organization":{"samlIdentityProvider":null}}}`))
 		default:
 			t.Fatalf("unexpected request path %s", r.URL.Path)
 		}
@@ -154,8 +166,8 @@ func TestFetchDataDoesNotCollectIPAllowListWhenDisabled(t *testing.T) {
 	if evaluation[0].Expressions[0].Value != nil {
 		t.Fatalf("OPA input.ip_allow_list = %#v, want null", evaluation[0].Expressions[0].Value)
 	}
-	if graphqlRequests != 0 {
-		t.Fatalf("GraphQL requests = %d, want 0", graphqlRequests)
+	if ipAllowListRequests != 0 {
+		t.Fatalf("IP allow-list requests = %d, want 0", ipAllowListRequests)
 	}
 	for _, step := range steps {
 		if step.Title == "Get IP Allow-List" {
@@ -164,49 +176,154 @@ func TestFetchDataDoesNotCollectIPAllowListWhenDisabled(t *testing.T) {
 	}
 }
 
-func TestFetchSSOUsesRelativeURL(t *testing.T) {
-	client, cleanup := testGithubClient(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodGet {
-			t.Fatalf("method = %s, want GET", r.Method)
-		}
-		if r.URL.Path != "/orgs/acme/sso" {
-			t.Fatalf("path = %s, want /orgs/acme/sso", r.URL.Path)
-		}
+// collectPayload runs FetchData against a GitHub that answers the default security configurations and SAML
+// identity provider requests as given, and returns the JSON that policies would read.
+func collectPayload(t *testing.T, configsStatus int, configsBody string, graphqlStatus int, graphqlBody string) (map[string]interface{}, error) {
+	t.Helper()
 
+	client, cleanup := testGithubClient(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"saml_identity_provider":{"sso_url":"https://idp.example/sso","issuer":"https://idp.example"}}`))
+		switch r.Method + " " + r.URL.Path {
+		case "GET /orgs/acme":
+			_, _ = w.Write([]byte(`{"login":"acme"}`))
+		case "GET /orgs/acme/teams":
+			_, _ = w.Write([]byte(`[{"slug":"platform"}]`))
+		case "GET /orgs/acme/members":
+			_, _ = w.Write([]byte(`[{"login":"owner"}]`))
+		case "GET /orgs/acme/code-security/configurations/defaults":
+			w.WriteHeader(configsStatus)
+			_, _ = w.Write([]byte(configsBody))
+		case "POST /graphql":
+			var request struct {
+				Query     string                 `json:"query"`
+				Variables map[string]interface{} `json:"variables"`
+			}
+			if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
+				t.Errorf("decoding GraphQL request: %v", err)
+			}
+			if !strings.Contains(request.Query, "samlIdentityProvider") || request.Variables["login"] != "acme" {
+				t.Errorf("GraphQL request = %+v, want acme's samlIdentityProvider", request)
+			}
+			w.WriteHeader(graphqlStatus)
+			_, _ = w.Write([]byte(graphqlBody))
+		default:
+			t.Errorf("unexpected request %s %s", r.Method, r.URL.Path)
+			http.NotFound(w, r)
+		}
 	}))
 	defer cleanup()
 
-	fetcher := NewDataFetcher(hclog.NewNullLogger(), client)
-	sso, err := fetcher.fetchSSO(context.Background(), "acme")
+	data, _, fetchErr := NewDataFetcher(hclog.NewNullLogger(), client).FetchData(context.Background(), "acme", false)
+	if data == nil {
+		t.Fatalf("FetchData returned no data, error: %v", fetchErr)
+	}
+	encoded, err := json.Marshal(data)
 	if err != nil {
-		t.Fatalf("fetchSSO returned error: %v", err)
+		t.Fatalf("marshaling GithubData: %v", err)
 	}
-	if !sso.Enabled {
-		t.Fatal("SSO should be enabled")
+	var payload map[string]interface{}
+	if err := json.Unmarshal(encoded, &payload); err != nil {
+		t.Fatalf("unmarshaling GithubData: %v", err)
 	}
-	if sso.SSOURL != "https://idp.example/sso" {
-		t.Fatalf("SSOURL = %q, want https://idp.example/sso", sso.SSOURL)
+	for _, key := range []string{"teams", "members"} {
+		if items, _ := payload[key].([]interface{}); len(items) != 1 {
+			t.Errorf("JSON %s = %#v, want one item", key, payload[key])
+		}
 	}
-	if sso.IDPIssuer != "https://idp.example" {
-		t.Fatalf("IDPIssuer = %q, want https://idp.example", sso.IDPIssuer)
+	return payload, fetchErr
+}
+
+const noIdentityProvider = `{"data":{"organization":{"samlIdentityProvider":null}}}`
+
+func TestFetchDataDefaultSecurityConfigs(t *testing.T) {
+	// Shaped like the example response in GitHub's docs, with fewer fields.
+	defaults := `[
+		{"default_for_new_repos":"public","configuration":{"id":1325,"target_type":"organization","name":"octo-org recommended settings","description":"Public","dependabot_alerts":"enabled","secret_scanning":"enabled"}},
+		{"default_for_new_repos":"private_and_internal","configuration":{"id":17,"target_type":"global","name":"GitHub recommended","description":"Private","dependabot_alerts":"not_set","secret_scanning":"disabled"}}
+	]`
+	tests := map[string]struct {
+		status  int
+		body    string
+		want    string // JSON sent to policies; empty when the key must be absent
+		wantErr bool
+	}{
+		"several defaults":  {status: http.StatusOK, body: defaults, want: defaults},
+		"no defaults":       {status: http.StatusOK, body: `[]`, want: `[]`},
+		"null is not sent":  {status: http.StatusOK, body: `null`, want: `[]`},
+		"forbidden":         {status: http.StatusForbidden, body: `{"message":"Forbidden"}`, wantErr: true},
+		"server error":      {status: http.StatusInternalServerError, body: `{"message":"Server Error"}`, wantErr: true},
+		"undecodable reply": {status: http.StatusOK, body: `{"message":"not a list"}`, wantErr: true},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			payload, err := collectPayload(t, tt.status, tt.body, http.StatusOK, noIdentityProvider)
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("FetchData error = %v, want error = %v", err, tt.wantErr)
+			}
+			if tt.wantErr && !strings.Contains(err.Error(), "default code security configurations") {
+				t.Fatalf("FetchData error = %v, want it to name the default code security configurations", err)
+			}
+			got, present := payload["default_security_configs"]
+			if tt.want == "" {
+				if present {
+					t.Fatalf("JSON default_security_configs = %#v, want the key absent", got)
+				}
+				return
+			}
+			var want interface{}
+			if err := json.Unmarshal([]byte(tt.want), &want); err != nil {
+				t.Fatalf("unmarshaling want: %v", err)
+			}
+			if !reflect.DeepEqual(got, want) {
+				t.Fatalf("JSON default_security_configs = %#v, want %#v", got, want)
+			}
+		})
 	}
 }
 
-func TestFetchSSONotFoundMeansDisabled(t *testing.T) {
-	client, cleanup := testGithubClient(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		http.NotFound(w, r)
-	}))
-	defer cleanup()
-
-	fetcher := NewDataFetcher(hclog.NewNullLogger(), client)
-	sso, err := fetcher.fetchSSO(context.Background(), "acme")
-	if err != nil {
-		t.Fatalf("fetchSSO returned error: %v", err)
+func TestFetchDataSSO(t *testing.T) {
+	disabled := map[string]interface{}{"enabled": false, "sso_url": "", "idp_issuer": ""}
+	tests := map[string]struct {
+		status  int
+		body    string
+		want    interface{} // exact JSON value, so a key that is not collected, such as "enforced", fails the test
+		wantErr string
+	}{
+		"identity provider": {
+			status: http.StatusOK,
+			body:   `{"data":{"organization":{"samlIdentityProvider":{"ssoUrl":"https://idp.example/sso","issuer":"https://idp.example"}}}}`,
+			want:   map[string]interface{}{"enabled": true, "sso_url": "https://idp.example/sso", "idp_issuer": "https://idp.example"},
+		},
+		"identity provider without issuer": {
+			status: http.StatusOK,
+			body:   `{"data":{"organization":{"samlIdentityProvider":{"ssoUrl":"https://idp.example/sso","issuer":null}}}}`,
+			want:   map[string]interface{}{"enabled": true, "sso_url": "https://idp.example/sso", "idp_issuer": ""},
+		},
+		"no identity provider": {status: http.StatusOK, body: noIdentityProvider, want: disabled},
+		"GraphQL errors": {
+			status:  http.StatusOK,
+			body:    `{"data":{"organization":{"samlIdentityProvider":null}},"errors":[{"type":"FORBIDDEN","message":"Resource not accessible"}]}`,
+			wantErr: "Resource not accessible",
+		},
+		"null organization": {status: http.StatusOK, body: `{"data":{"organization":null}}`, wantErr: "no organization"},
+		"null data":         {status: http.StatusOK, body: `{"data":null}`, wantErr: "no organization"},
+		"not found":         {status: http.StatusNotFound, body: `{"message":"Not Found"}`, wantErr: "404"},
+		"server error":      {status: http.StatusInternalServerError, body: `{"message":"Server Error"}`, wantErr: "500"},
 	}
-	if sso.Enabled {
-		t.Fatal("SSO should be disabled when the endpoint returns 404")
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			payload, err := collectPayload(t, http.StatusOK, `[]`, tt.status, tt.body)
+			if tt.wantErr == "" && err != nil {
+				t.Fatalf("FetchData returned error: %v", err)
+			}
+			if tt.wantErr != "" && (err == nil || !strings.Contains(err.Error(), "SSO configuration") || !strings.Contains(err.Error(), tt.wantErr)) {
+				t.Fatalf("FetchData error = %v, want an SSO configuration error with %q", err, tt.wantErr)
+			}
+			got, present := payload["sso"]
+			if !present || !reflect.DeepEqual(got, tt.want) {
+				t.Fatalf("JSON sso = %#v, present = %v, want %#v", got, present, tt.want)
+			}
+		})
 	}
 }
 
