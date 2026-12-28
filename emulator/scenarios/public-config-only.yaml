@@ -1,0 +1,56 @@
+apiVersion: harness.ccf.dev/v1alpha1
+kind: Scenario
+metadata:
+  name: public-config-only
+  description: Gists only, and a default configuration for public repositories only
+extends: baseline
+state:
+  organization:
+  - key: example-org
+    merge:
+      public_gists: 3
+  team:
+  - key: example-org/security
+    remove: true
+  - key: example-org/developers-1
+    remove: true
+  - key: example-org/developers-2
+    remove: true
+  - parent: example-org
+    repeat: 1
+    object:
+      slug: shadow
+      name: Shadow
+      id:
+        $id: shadow
+      node_id:
+        $id: shadow
+      description: null
+      privacy: secret
+      notification_setting: notifications_enabled
+      permission: pull
+      type: organization
+      organization_id:
+        $id: organization:example-org
+      parent: null
+      url: https://api.github.com/orgs/example-org/teams/shadow
+      html_url: https://github.com/orgs/example-org/teams/shadow
+      members_url: https://api.github.com/orgs/example-org/teams/shadow/members{/member}
+      repositories_url: https://api.github.com/orgs/example-org/teams/shadow/repos
+  security_config:
+  - key: example-org/Secure by default
+    remove: true
+  - parent: example-org
+    object:
+      default_for: public
+      id:
+        $id: Public
+      name: Public
+      target_type: organization
+      description: For every new repository
+      dependabot_alerts: enabled
+      secret_scanning: enabled
+      url: https://api.github.com/orgs/example-org/code-security/configurations/1
+      html_url: https://github.com/organizations/example-org/settings/security_products/configurations/edit/1
+      created_at: '2025-01-15T12:00:00Z'
+      updated_at: '2025-01-15T12:00:00Z'

@@ -1,0 +1,61 @@
+apiVersion: harness.ccf.dev/v1alpha1
+kind: Scenario
+metadata:
+  name: teams-page-2-fails
+  description: The second page of the teams fails, where the secret team is
+extends: baseline
+state:
+  team:
+  - key: example-org/security
+    remove: true
+  - key: example-org/developers-1
+    remove: true
+  - key: example-org/developers-2
+    remove: true
+  - parent: example-org
+    repeat: 110
+    object:
+      slug: team-{{n}}
+      name: Team {{n}}
+      id:
+        $id: team-{{n}}
+      node_id:
+        $id: team-{{n}}
+      description: Builds things
+      privacy: closed
+      notification_setting: notifications_enabled
+      permission: pull
+      type: organization
+      organization_id:
+        $id: organization:example-org
+      parent: null
+      url: https://api.github.com/orgs/example-org/teams/team-{{n}}
+      html_url: https://github.com/orgs/example-org/teams/team-{{n}}
+      members_url: https://api.github.com/orgs/example-org/teams/team-{{n}}/members{/member}
+      repositories_url: https://api.github.com/orgs/example-org/teams/team-{{n}}/repos
+  - parent: example-org
+    repeat: 1
+    object:
+      slug: zz-security
+      name: ZZ Security
+      id:
+        $id: zz-security
+      node_id:
+        $id: zz-security
+      description: Last
+      privacy: secret
+      notification_setting: notifications_enabled
+      permission: pull
+      type: organization
+      organization_id:
+        $id: organization:example-org
+      parent: null
+      url: https://api.github.com/orgs/example-org/teams/zz-security
+      html_url: https://github.com/orgs/example-org/teams/zz-security
+      members_url: https://api.github.com/orgs/example-org/teams/zz-security/members{/member}
+      repositories_url: https://api.github.com/orgs/example-org/teams/zz-security/repos
+faults:
+- kind: server-error
+  op: teams/list
+  after: 1
+  status: 503

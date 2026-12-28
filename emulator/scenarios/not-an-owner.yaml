@@ -1,0 +1,11 @@
+apiVersion: harness.ccf.dev/v1alpha1
+kind: Scenario
+metadata:
+  name: not-an-owner
+  description: The credential belongs to nobody who owns the organization
+extends: baseline
+auth:
+- token: limited
+  permissions:
+    administration: none
+state: {}

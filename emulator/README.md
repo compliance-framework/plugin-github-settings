@@ -1,0 +1,77 @@
+# GitHub API emulator
+
+A small server that answers the GitHub API operations this plugin reads, from made-up organizations. It is meant for
+testing the plugin without a GitHub organization or a real credential.
+
+**It cannot run yet.** It is written against the CCF plugin harness
+([ccf-plugin-harness](https://github.com/compliance-framework/ccf-plugin-harness)), which has no release. The version in
+`go.mod` is a placeholder, so this module does not resolve or build until it names a release. It is a Go module of its
+own, so the plugin's build, tests and releases do not include it.
+
+## Layout
+
+| Path | What it is |
+|---|---|
+| `handlers/` | The code that answers each operation |
+| `harness.yaml` | What GitHub's specifications leave out: addresses, the form of errors, rate limits, and which objects the emulator stores |
+| `scenarios/` | The data and faults that the emulator can start with. The others extend `baseline.yaml` |
+| `conformance/` | Checks of the answers, made with go-github, the client library that the plugin uses |
+| `emulator.go`, `cmd/` | The package that ties the parts together, and its main package |
+| `emulator_test.go` | Checks that the emulator itself calls nobody |
+| `go.mod`, `go.sum` | The module |
+| `scope.json` | **Generated, do not edit.** The operations, credentials and faults to cover |
+| `spec/` | **Generated, do not edit.** The parts of GitHub's REST and GraphQL specifications that the scope needs, with their licences (MIT and CC-BY-4.0) and `NOTICE` |
+| `spec.lock` | **Generated, do not edit.** Where the specifications come from, and their checksums |
+
+## Operations
+
+| Operation | What it answers |
+|---|---|
+| `orgs/get` | The organization and its settings |
+| `orgs/list-members` | The members, by role, in pages |
+| `teams/list` | The teams, in pages |
+| `code-security/get-default-configurations` | The code security configurations that new repositories get |
+| GraphQL `Organization.samlIdentityProvider` | The SAML identity provider, or null |
+| GraphQL `Organization.ipAllowListEntries` | The IP allow list, in pages |
+
+The scope also lists `apps/create-installation-access-token`. The harness answers that one, so that the plugin can sign
+in as a GitHub App.
+
+## Scenarios
+
+| Scenario | What it plays |
+|---|---|
+| `baseline` | An organization that every policy should pass |
+| `edges` | Compliant by the other ways: no default permission, five owners, two configurations, one active address, a team with "security" in its description only |
+| `worst` | Every setting is wrong |
+| `nothing` | Admin by default, no owner, no address, no configuration, public repositories only, one secret team, no security team |
+| `many` | More of everything than one page has, and what matters is on the last one |
+| `config-not-set` | The default configuration says nothing |
+| `private-config-off` | The configuration for private repositories has everything off |
+| `public-config-only` | Gists only, and a default configuration for public repositories only |
+| `privacy-missing` | A team without its visibility, which the specification allows |
+| `no-members` | The credential may not read members and teams |
+| `not-an-owner` | The credential belongs to nobody who owns the organization |
+| `token-revoked` | The token is refused at the first call, `orgs/get` |
+| `org-fails` | The organization cannot be read |
+| `members-fail` | The members cannot be read |
+| `teams-page-2-fails` | The second page of the teams fails, where the secret team is |
+| `sso-fails` | The fourth call fails, which is the one for SSO |
+| `graphql-error` | GraphQL answers with errors and the status 200 |
+| `rate-limited` | The rate limit is reached at the teams |
+| `secondary-limit` | A secondary rate limit is reached at the teams |
+| `disconnect` | The connection ends at the teams |
+| `slow` | GitHub takes three seconds to answer `orgs/get` |
+
+## Known differences from GitHub
+
+- **A SAML provider that the credential may not see.** The emulator answers a `FORBIDDEN` error. GitHub was seen to
+  answer null without an error for a token of somebody who does not own the organization.
+- **Who may see the SAML provider.** The emulator asks for the *administration* permission. GitHub documents
+  organization owners, their classic tokens with `read:org` or `admin:org`, and Apps with access to *members*.
+- **Who may read the IP allow list.** The emulator again asks only for the *administration* permission, whatever the
+  kind of credential. The plugin's README says that GitHub refuses fine-grained tokens and App installation tokens.
+- **What `orgs/get` leaves out.** GitHub documents that only an owner sees the full details, but not which fields
+  others miss. The list in `handlers/handlers.go` (`ownerOnly`) is an assumption.
+- **A rate limit on GraphQL.** The emulator answers with the status 403, as for REST. GitHub documents 200 with an error
+  for the primary limit, and 200 or 403 for a secondary one. No scenario here plays this.

@@ -1,0 +1,11 @@
+apiVersion: harness.ccf.dev/v1alpha1
+kind: Scenario
+metadata:
+  name: secondary-limit
+  description: A secondary limit at the teams
+extends: baseline
+state: {}
+faults:
+- kind: secondary-rate-limit
+  op: teams/list
+  retryAfter: 60s

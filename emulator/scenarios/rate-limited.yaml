@@ -1,0 +1,11 @@
+apiVersion: harness.ccf.dev/v1alpha1
+kind: Scenario
+metadata:
+  name: rate-limited
+  description: The budget ends at the teams
+extends: baseline
+state: {}
+faults:
+- kind: rate-limit
+  op: teams/list
+  resetIn: 10m

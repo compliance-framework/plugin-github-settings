@@ -1,0 +1,11 @@
+apiVersion: harness.ccf.dev/v1alpha1
+kind: Scenario
+metadata:
+  name: slow
+  description: The vendor takes three seconds
+extends: baseline
+state: {}
+faults:
+- kind: latency
+  op: orgs/get
+  delay: 3s

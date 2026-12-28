@@ -1,0 +1,110 @@
+apiVersion: harness.ccf.dev/v1alpha1
+kind: Scenario
+metadata:
+  name: many
+  description: More of everything than one page has, and what matters is on the last one
+extends: baseline
+state:
+  member:
+  - key: example-org/owner-1
+    remove: true
+  - key: example-org/owner-2
+    remove: true
+  - key: example-org/owner-3
+    remove: true
+  - parent: example-org
+    repeat: 101
+    object:
+      login: many-owner-{{n}}
+      role: admin
+      id:
+        $id: many-owner-{{n}}
+      node_id:
+        $id: many-owner-{{n}}
+      gravatar_id: ''
+      type: User
+      site_admin: false
+      avatar_url: https://avatars.githubusercontent.com/u/2
+      html_url: https://github.com/example-user
+      url: https://api.github.com/users/example-user
+      followers_url: https://api.github.com/users/example-user/followers
+      following_url: https://api.github.com/users/example-user/following{/other_user}
+      gists_url: https://api.github.com/users/example-user/gists{/gist_id}
+      starred_url: https://api.github.com/users/example-user/starred{/owner}{/repo}
+      subscriptions_url: https://api.github.com/users/example-user/subscriptions
+      organizations_url: https://api.github.com/users/example-user/orgs
+      repos_url: https://api.github.com/users/example-user/repos
+      events_url: https://api.github.com/users/example-user/events{/privacy}
+      received_events_url: https://api.github.com/users/example-user/received_events
+  team:
+  - key: example-org/security
+    remove: true
+  - key: example-org/developers-1
+    remove: true
+  - key: example-org/developers-2
+    remove: true
+  - parent: example-org
+    repeat: 110
+    object:
+      slug: team-{{n}}
+      name: Team {{n}}
+      id:
+        $id: team-{{n}}
+      node_id:
+        $id: team-{{n}}
+      description: Builds things
+      privacy: closed
+      notification_setting: notifications_enabled
+      permission: pull
+      type: organization
+      organization_id:
+        $id: organization:example-org
+      parent: null
+      url: https://api.github.com/orgs/example-org/teams/team-{{n}}
+      html_url: https://github.com/orgs/example-org/teams/team-{{n}}
+      members_url: https://api.github.com/orgs/example-org/teams/team-{{n}}/members{/member}
+      repositories_url: https://api.github.com/orgs/example-org/teams/team-{{n}}/repos
+  - parent: example-org
+    repeat: 1
+    object:
+      slug: zz-security
+      name: ZZ Security
+      id:
+        $id: zz-security
+      node_id:
+        $id: zz-security
+      description: Last
+      privacy: secret
+      notification_setting: notifications_enabled
+      permission: pull
+      type: organization
+      organization_id:
+        $id: organization:example-org
+      parent: null
+      url: https://api.github.com/orgs/example-org/teams/zz-security
+      html_url: https://github.com/orgs/example-org/teams/zz-security
+      members_url: https://api.github.com/orgs/example-org/teams/zz-security/members{/member}
+      repositories_url: https://api.github.com/orgs/example-org/teams/zz-security/repos
+  allowed:
+  - key: example-org/192.0.2.1/32
+    remove: true
+  - parent: example-org
+    repeat: 105
+    object:
+      id:
+        $id: example-org/198.51.100.{{n}}/32
+      allowListValue: 198.51.100.{{n}}/32
+      name: Net {{n}}
+      isActive: false
+      createdAt: '2025-01-15T12:00:00Z'
+      updatedAt: '2025-01-15T12:00:00Z'
+  - parent: example-org
+    repeat: 1
+    object:
+      id:
+        $id: example-org/192.0.2.0/24
+      allowListValue: 192.0.2.0/24
+      name: Last
+      isActive: true
+      createdAt: '2025-01-15T12:00:00Z'
+      updatedAt: '2025-01-15T12:00:00Z'

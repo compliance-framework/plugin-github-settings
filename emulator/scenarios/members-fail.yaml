@@ -1,0 +1,11 @@
+apiVersion: harness.ccf.dev/v1alpha1
+kind: Scenario
+metadata:
+  name: members-fail
+  description: The members cannot be read
+extends: baseline
+state: {}
+faults:
+- kind: server-error
+  op: orgs/list-members
+  status: 500

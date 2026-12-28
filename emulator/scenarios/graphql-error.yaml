@@ -1,0 +1,10 @@
+apiVersion: harness.ccf.dev/v1alpha1
+kind: Scenario
+metadata:
+  name: graphql-error
+  description: GraphQL answers with errors and the status 200
+extends: baseline
+state: {}
+faults:
+- kind: query-error
+  op: Query.organization

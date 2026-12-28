@@ -1,0 +1,49 @@
+# What the vendor documents and its specifications leave out. harness init emulator proposed this from the
+# plan and the specification: check every line against the vendor's documentation.
+apiVersion: harness.ccf.dev/v1alpha1
+kind: HarnessConfig
+
+# Which specification answers for which address.
+routes:
+  - { spec: "rest", hosts: ["api.github.com"], prefix: "/" }
+  - { spec: "graphql", hosts: ["api.github.com"], path: "/graphql" }
+
+# The form of an error: a schema of the specification, and a body for it. Its texts can hold {{.Message}}, {{.DocsURL}}
+# and {{.Status}}, in lists and objects too.
+# Each specification has its own. none: true says that the vendor gives its errors no form, and then nothing
+# judges their bodies.
+errorEnvelopes:
+  "rest":
+    schema: "#/components/schemas/basic-error"
+    template: {"documentation_url":"{{.DocsURL}}","message":"{{.Message}}","status":"{{.Status}}"}
+  "graphql":
+    template: {"documentation_url":"{{.DocsURL}}","message":"{{.Message}}","status":"{{.Status}}"}
+
+# The scope lists the fault rate-limit. These are the usual names; the vendor may have others.
+rateLimit:
+  headers: { limit: X-RateLimit-Limit, remaining: X-RateLimit-Remaining, reset: X-RateLimit-Reset, used: X-RateLimit-Used, resource: X-RateLimit-Resource }
+  status: 403
+  secondary: { status: 403, documentationUrlSuffix: secondary-rate-limits }
+
+# Headers that every answer has, and query parameters that only the prose documents: { op: ..., name: ... }.
+requiredResponseHeaders: []
+undeclaredParams: []
+
+# What the emulator stores: a name, the schema of its objects, and the fields that tell two apart, such as
+# { name: organization, schema: "#/components/schemas/organization-full", key: [login] }
+# For GraphQL the schema is the name of a type, such as { name: team, schema: Team, key: [slug] }
+# parent: organization says that an object belongs to one, and its key is then ORGANIZATION-KEY/ITS-OWN, in cases.yaml too.
+# own: [plan] lists fields that the schema does not have and a handler needs: no answer may hold them.
+resources:
+  - { name: organization, schema: "#/components/schemas/organization-full", key: [login] }
+  - { name: member, schema: "#/components/schemas/simple-user", key: [login], parent: organization, own: [role] }
+  - { name: team, schema: "#/components/schemas/team", key: [slug], parent: organization }
+  # default_for: the visibility that the configuration is the default of; empty when it is no default.
+  - { name: security_config, schema: "#/components/schemas/code-security-configuration", key: [name], parent: organization, own: [default_for] }
+  - { name: allowed, schema: IpAllowListEntry, key: [allowListValue], parent: organization }
+  - { name: identity_provider, schema: OrganizationIdentityProvider, key: [issuer], parent: organization }
+
+# What leads to the next page of a list, by operation, where the name of its parameter does not tell what it holds:
+# page (the number of the page), offset (how many items come before it), cursor (a text that the page before gave) or
+# lastId (the id of the last item before it), and size, such as { orgs/list: { lastId: since, size: per_page } }
+pages: {}
