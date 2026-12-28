@@ -11,6 +11,29 @@ It authenticates to a GitHub organization with a personal access token or as a G
   - `read:org` for the organization to be queried. Note - you _might_ need to be an administrator of the GH Org to work correctly
   - `read:members` to be able to read teams
 
+### SAML single sign-on data
+
+The plugin reads the organization's SAML identity provider from GitHub's GraphQL API (`Organization.samlIdentityProvider`) and sends it to policies as `sso`. GitHub shows it only to:
+
+- organization owners' Classic Personal Access Tokens with the `read:org` or `admin:org` scope
+- GitHub App installation tokens with read or write access to *Members*
+
+GitHub does not list fine-grained Personal Access Tokens among the credentials that can see it, so use one of the above if SSO policies are required.
+
+- When GitHub returns no identity provider and no error, the plugin sends `sso.enabled: false`. GitHub gives the same answer when none is configured and when the token is not allowed to see it, so check the token before treating this as a finding.
+- When the query fails, `sso` is `null`, the plugin continues with partial data, and policies that depend on `sso` should report a skip reason.
+- GitHub does not publish whether SAML is enforced for the organization, so the plugin does not send an `enforced` value. Policies that require one, such as `gh_org_sso_enabled`, report a violation even when an identity provider is configured.
+- An identity provider configured on the enterprise account, rather than on the organization, is not collected.
+
+### Default code security configurations
+
+The plugin sends the response of [`GET /orgs/{org}/code-security/configurations/defaults`](https://docs.github.com/en/rest/code-security/configurations?apiVersion=2022-11-28#get-default-code-security-configurations) to policies as `default_security_configs`. GitHub requires the caller to be an organization administrator or security manager, with one of:
+
+- a Classic Personal Access Token with the `read:org` scope
+- a fine-grained Personal Access Token or GitHub App installation token with read-only *Administration* organization permission
+
+An organization without defaults gives an empty list. If the request fails, the plugin continues with partial data and leaves `default_security_configs` out; policies that depend on it, such as `gh_org_secret_scanning_enabled` and `gh_org_secret_dependabot_alerts`, then report a violation, so check the plugin's log for collection errors first.
+
 ### IP allow-list data
 
 GitHub organization IP allow-list collection is disabled by default. Enable it only when the plugin is configured with a Classic Personal Access Token with organization administrator permissions. Classic PATs are broad credentials, so prefer leaving `collect_ip_allow_list` set to `false` unless IP allow-list policies are required.
