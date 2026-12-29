@@ -9,4 +9,4 @@ operations:
     expect: { resource: security_config, at: /0/configuration, key: other-org/Chosen, fields: { 0.default_for_new_repos: public } }
   Query.organization:
     params: { login: other-org, Organization.ipAllowListEntries.first: 100 }
-    expect: { resource: allowed, parent: other-org }
+    expect: { resource: allowed, parent: other-org, fields: { samlIdentityProvider: null } }
