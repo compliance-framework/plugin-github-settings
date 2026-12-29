@@ -1,0 +1,11 @@
+# How the plugin is configured to run against the emulator in emulator/.
+# The plugin has no key for GitHub's address, so this works only in the harness's forward mode, where the plugin's calls
+# to api.github.com are sent on to the emulator.
+apiVersion: harness.ccf.dev/v1alpha1
+kind: PluginE2E
+runs:
+  - name: token
+    config: { organization: example-org, token: "${EMU_TOKEN}", collect_ip_allow_list: "true" }
+  - name: app
+    rounds: first
+    config: { organization: example-org, app_id: "${EMU_APP_ID}", installation_id: "${EMU_INSTALLATION_ID}", private_key_file: "${EMU_APP_KEY_FILE}", collect_ip_allow_list: "true" }

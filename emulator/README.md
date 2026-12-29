@@ -23,6 +23,8 @@ own, so the plugin's build and tests do not include it. The vulnerability scan d
 | `spec/` | **Generated, do not edit.** The parts of GitHub's REST and GraphQL specifications that the scope needs, with their licences (MIT and CC-BY-4.0) and `NOTICE` |
 | `spec.lock` | **Generated, do not edit.** Where the specifications come from, and their checksums |
 
+Outside this folder, `e2e/plugin.yaml` at the root of the repo has the plugin's configuration for a run against the emulator: once with a token and once as a GitHub App. The plugin has no key for GitHub's address, so it needs the harness's forward mode, which sends the plugin's calls to `api.github.com` on to the emulator.
+
 ## Operations
 
 | Operation | What it answers |
