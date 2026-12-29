@@ -1,0 +1,2 @@
+lisa-addressed:
+- The fail scenarios of secret_scanning and dependabot_alerts differ from their pass scenarios in the setting only. Before, they failed for the missing default as well, so a policy without the condition on the setting was not noticed. A fail scenario has to fail for the one reason that its check is about.
