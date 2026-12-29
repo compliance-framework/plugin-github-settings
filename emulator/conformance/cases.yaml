@@ -18,7 +18,7 @@ operations:
     unchecked: { team_type: go-github has no option for it }
   code-security/get-default-configurations:
     params: { org: example-org }
-    expect: { resource: security_config, at: /0/configuration, key: example-org/Secure by default }
+    expect: { resource: security_config, at: /0/configuration, key: example-org/Secure by default, fields: { 0.default_for_new_repos: all } }
     notFound: { org: no-such-org }
   Query.organization:
     params: { login: example-org, Organization.ipAllowListEntries.first: 100 }
