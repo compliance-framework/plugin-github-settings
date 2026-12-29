@@ -3,10 +3,12 @@ package internal
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -280,6 +282,121 @@ func TestFetchDataDefaultSecurityConfigs(t *testing.T) {
 			}
 			if !reflect.DeepEqual(got, want) {
 				t.Fatalf("JSON default_security_configs = %#v, want %#v", got, want)
+			}
+		})
+	}
+}
+
+func TestFetchDataTeams(t *testing.T) {
+	type page struct {
+		status int
+		body   string
+	}
+	tests := map[string]struct {
+		pages   []page   // each must be requested exactly once, in order; GitHub links to the next one
+		want    []string // slugs sent to policies; nil when the key must be absent
+		wantErr string
+	}{
+		"several pages": {
+			pages: []page{{http.StatusOK, `[{"slug":"platform"}]`}, {http.StatusOK, `[{"slug":"security"}]`}},
+			want:  []string{"platform", "security"},
+		},
+		"no teams": {
+			pages: []page{{http.StatusOK, `[]`}},
+			want:  []string{},
+		},
+		"forbidden": {
+			pages:   []page{{http.StatusForbidden, `{"message":"Forbidden"}`}},
+			wantErr: "403",
+		},
+		"server error on page 2": {
+			pages:   []page{{http.StatusOK, `[{"slug":"platform"}]`}, {http.StatusInternalServerError, `{"message":"Server Error"}`}},
+			wantErr: "500",
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			requests := 0
+			client, cleanup := testGithubClient(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("Content-Type", "application/json")
+				switch r.URL.Path {
+				case "/orgs/acme":
+					_, _ = w.Write([]byte(`{"login":"acme"}`))
+				case "/orgs/acme/teams":
+					requests++
+					wantPage := ""
+					if requests > 1 {
+						wantPage = strconv.Itoa(requests)
+					}
+					if got := r.URL.Query().Get("page"); requests > len(tt.pages) || got != wantPage {
+						t.Errorf("unexpected teams request %d for page %q", requests, got)
+						http.NotFound(w, r)
+						return
+					}
+					if requests < len(tt.pages) {
+						w.Header().Set("Link", fmt.Sprintf(`<https://api.github.com/orgs/acme/teams?page=%d>; rel="next"`, requests+1))
+					}
+					w.WriteHeader(tt.pages[requests-1].status)
+					_, _ = w.Write([]byte(tt.pages[requests-1].body))
+				case "/orgs/acme/members":
+					if r.URL.Query().Get("role") == "member" {
+						_, _ = w.Write([]byte(`[]`))
+						return
+					}
+					_, _ = w.Write([]byte(`[{"id":1,"login":"owner"}]`))
+				case "/orgs/acme/code-security/configurations/defaults":
+					_, _ = w.Write([]byte(`[{"default_for_new_repos":"public"}]`))
+				case "/graphql":
+					_, _ = w.Write([]byte(noIdentityProvider))
+				default:
+					t.Errorf("unexpected request path %s", r.URL.Path)
+				}
+			}))
+			defer cleanup()
+
+			data, _, err := NewDataFetcher(hclog.NewNullLogger(), client).FetchData(context.Background(), "acme", false)
+			if tt.wantErr == "" && err != nil {
+				t.Fatalf("FetchData returned error: %v", err)
+			}
+			if tt.wantErr != "" && (err == nil || !strings.Contains(err.Error(), "failed to fetch teams") || !strings.Contains(err.Error(), tt.wantErr)) {
+				t.Errorf("FetchData error = %v, want failed to fetch teams with %q", err, tt.wantErr)
+			}
+			if requests != len(tt.pages) {
+				t.Errorf("teams requests = %d, want %d", requests, len(tt.pages))
+			}
+
+			encoded, err := json.Marshal(data)
+			if err != nil {
+				t.Fatalf("marshaling GithubData: %v", err)
+			}
+			var payload map[string]interface{}
+			if err := json.Unmarshal(encoded, &payload); err != nil {
+				t.Fatalf("unmarshaling GithubData: %v", err)
+			}
+			for _, key := range []string{"members", "default_security_configs"} {
+				if items, _ := payload[key].([]interface{}); len(items) != 1 {
+					t.Errorf("JSON %s = %#v, want one item", key, payload[key])
+				}
+			}
+			teams, present := payload["teams"]
+			if tt.want == nil {
+				if present {
+					t.Fatalf("JSON teams = %#v, want the key absent", teams)
+				}
+				return
+			}
+			items, ok := teams.([]interface{})
+			if !ok {
+				t.Fatalf("JSON teams = %#v, present = %v, want a list", teams, present)
+			}
+			got := make([]string, 0)
+			for _, item := range items {
+				team, _ := item.(map[string]interface{})
+				slug, _ := team["slug"].(string)
+				got = append(got, slug)
+			}
+			if !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("JSON teams = %v, want %v", got, tt.want)
 			}
 		})
 	}

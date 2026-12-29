@@ -27,10 +27,14 @@ type IPAllowListEntry struct {
 
 type GithubData struct {
 	Settings    *github.Organization `json:"settings"`
-	Teams       []*github.Team       `json:"teams"`
 	Members     []*github.User       `json:"members"`
 	SSO         *OrgSSO              `json:"sso"`
 	IPAllowList *[]IPAllowListEntry  `json:"ip_allow_list"`
+
+	// Teams must never be sent as null: gh_org_team_based_access in policy releases up to v0.4.3 would silently
+	// pass on null, while it treats a missing key like an empty list. omitzero leaves a nil slice (not collected)
+	// out and keeps an empty one (no teams) as [].
+	Teams []*github.Team `json:"teams,omitzero"`
 
 	// DefaultSecurityConfigs is GitHub's response as is. It must never be sent as null: policy releases up to
 	// v0.4.3 would silently pass on null. omitzero leaves a nil slice (not collected) out and keeps an empty one
@@ -111,6 +115,7 @@ func (df DataFetcher) FetchData(ctx context.Context, organization string, collec
 		if err != nil {
 			df.logger.Warn("Skipping teams collection after GitHub API error", "org", organization, "error", err)
 			accumulatedErrors = errors.Join(accumulatedErrors, fmt.Errorf("failed to fetch teams: %w", err))
+			allTeams = nil // an incomplete list would look like the whole organization to policies
 			break
 		}
 
