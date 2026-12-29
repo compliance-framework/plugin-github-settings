@@ -15,6 +15,12 @@ It authenticates to a GitHub organization with a personal access token or as a G
 
   To a credential without access to the organization's members, GitHub lists the public members instead of the owners. The plugin detects this, sends an empty `members` list to policies and reports the run as failed, so `gh_org_owner_count` reports missing owner data instead of a wrong count.
 
+### Teams data
+
+The plugin sends the organization's teams to policies as `teams`. This needs the credentials listed under [Prerequisites](#prerequisites): read-only *Members* organization permission for a GitHub App, or the `read:org` scope for a Classic Personal Access Token.
+
+An organization without teams gives an empty list. If a request fails, on any page of the list, the plugin leaves `teams` out and still sends its evidence, but reports the run as failed. Policies that depend on this data, such as `gh_org_team_based_access`, `gh_teams_privacy_closed` and `gh_teams_security_found`, should then report a skip reason instead of evaluating incomplete evidence, and the agent's own evidence shows the plugin's error. Policy releases up to v0.4.3 treat the missing list like an empty one instead.
+
 ### SAML single sign-on data
 
 The plugin reads the organization's SAML identity provider from GitHub's GraphQL API (`Organization.samlIdentityProvider`) and sends it to policies as `sso`. GitHub shows it only to:
