@@ -1,0 +1,12 @@
+apiVersion: harness.ccf.dev/v1alpha1
+kind: Scenario
+metadata:
+  name: privacy-closed
+  description: All three teams are closed, as in the baseline
+extends: baseline
+state: {}
+check:
+  id: teams_privacy_closed
+  outcome: pass
+  subject:
+    organization: example-org

@@ -1,0 +1,16 @@
+apiVersion: harness.ccf.dev/v1alpha1
+kind: Scenario
+metadata:
+  name: perm-write
+  description: By default members can write to every repository
+extends: baseline
+state:
+  organization:
+  - key: example-org
+    merge:
+      default_repository_permission: write
+check:
+  id: default_repo_permission
+  outcome: fail
+  subject:
+    organization: example-org

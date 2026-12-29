@@ -1,0 +1,16 @@
+apiVersion: harness.ccf.dev/v1alpha1
+kind: Scenario
+metadata:
+  name: signoff-no
+  description: Commits made on GitHub's website need no sign-off
+extends: baseline
+state:
+  organization:
+  - key: example-org
+    merge:
+      web_commit_signoff_required: false
+check:
+  id: web_commit_signoff
+  outcome: fail
+  subject:
+    organization: example-org

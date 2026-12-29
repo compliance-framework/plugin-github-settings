@@ -1,0 +1,15 @@
+apiVersion: harness.ccf.dev/v1alpha1
+kind: Scenario
+metadata:
+  name: dep-no-default
+  description: No configuration is the default for new repositories, so nothing turns Dependabot alerts on
+extends: baseline
+state:
+  security_config:
+  - key: example-org/Secure by default
+    remove: true
+check:
+  id: dependabot_alerts
+  outcome: fail
+  subject:
+    organization: example-org

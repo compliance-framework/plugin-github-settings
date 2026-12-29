@@ -1,0 +1,19 @@
+apiVersion: harness.ccf.dev/v1alpha1
+kind: Scenario
+metadata:
+  name: teams-none
+  description: The organization has no teams
+extends: baseline
+state:
+  team:
+  - key: example-org/security
+    remove: true
+  - key: example-org/developers-1
+    remove: true
+  - key: example-org/developers-2
+    remove: true
+check:
+  id: team_based_access
+  outcome: fail
+  subject:
+    organization: example-org

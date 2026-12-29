@@ -1,0 +1,17 @@
+apiVersion: harness.ccf.dev/v1alpha1
+kind: Scenario
+metadata:
+  name: public-repos
+  description: The organization has ten public repositories
+extends: baseline
+state:
+  organization:
+  - key: example-org
+    merge:
+      public_repos: 10
+      public_gists: 0
+check:
+  id: public_repos
+  outcome: fail
+  subject:
+    organization: example-org

@@ -25,6 +25,8 @@ own, so the plugin's build and tests do not include it. The vulnerability scan d
 
 Outside this folder, `e2e/plugin.yaml` at the root of the repo has the plugin's configuration for a run against the emulator: once with a token and once as a GitHub App. The plugin has no key for GitHub's address, so it needs the harness's forward mode, which sends the plugin's calls to `api.github.com` on to the emulator.
 
+`e2e/scenarios/<check>/` has two scenarios for each check of the policies in [plugin-github-settings-policies](https://github.com/compliance-framework/plugin-github-settings-policies): the check passes on `pass.yaml` and fails on `fail.yaml`. They extend `scenarios/baseline.yaml` here. `harness policy check` takes these files as they are. `harness e2e run` looks for them as `scenarios/<check>/` in the policies' repo, so copy them into a checkout of that repo for that run. A new or changed policy needs its two files added or changed here.
+
 ## Operations
 
 | Operation | What it answers |

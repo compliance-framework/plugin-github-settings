@@ -1,0 +1,16 @@
+apiVersion: harness.ccf.dev/v1alpha1
+kind: Scenario
+metadata:
+  name: mfa-on
+  description: The organization requires two-factor authentication
+extends: baseline
+state:
+  organization:
+  - key: example-org
+    merge:
+      two_factor_requirement_enabled: true
+check:
+  id: mfa_enabled
+  outcome: pass
+  subject:
+    organization: example-org

@@ -1,0 +1,15 @@
+apiVersion: harness.ccf.dev/v1alpha1
+kind: Scenario
+metadata:
+  name: security-none
+  description: No team has "security" in its name or description
+extends: baseline
+state:
+  team:
+  - key: example-org/security
+    remove: true
+check:
+  id: teams_security_found
+  outcome: fail
+  subject:
+    organization: example-org

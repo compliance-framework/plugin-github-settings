@@ -1,0 +1,16 @@
+apiVersion: harness.ccf.dev/v1alpha1
+kind: Scenario
+metadata:
+  name: create-no
+  description: Members cannot create repositories
+extends: baseline
+state:
+  organization:
+  - key: example-org
+    merge:
+      members_can_create_repositories: false
+check:
+  id: members_can_create_repos
+  outcome: pass
+  subject:
+    organization: example-org
