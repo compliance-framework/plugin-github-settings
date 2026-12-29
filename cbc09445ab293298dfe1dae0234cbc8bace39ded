@@ -2,3 +2,6 @@ lisa-design:
 - e2e/plugin.yaml is outside emulator/ because it configures the plugin and not the emulator. The plugin gets no key for GitHub's address on purpose, so the file works in the harness's forward mode only.
 - In baseline.yaml example-org has two allowed addresses, so that the list can have a second page. A scenario that changes the addresses has to change both.
 - The plan and a pass and a fail scenario of each policy belong into the policies' repo.
+
+lisa-selfreview:
+- Pass 1 over the case for the identity provider, default_for_new_repos, the second address and e2e/plugin.yaml: no findings. The suite fails with a wrong ssoUrl and with a constant default_for_new_repos, and the evidence of all 22 scenarios is the same as before.
