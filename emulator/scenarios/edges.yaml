@@ -115,6 +115,8 @@ state:
       created_at: '2025-01-15T12:00:00Z'
       updated_at: '2025-01-15T12:00:00Z'
   allowed:
+  - key: example-org/192.0.2.2/32
+    remove: true
   - parent: example-org
     repeat: 1
     object:

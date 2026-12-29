@@ -67,6 +67,9 @@ state:
   - key: example-org/192.0.2.1/32
     merge:
       isActive: false
+  - key: example-org/192.0.2.2/32
+    merge:
+      isActive: false
   identity_provider:
   - key: example-org/https://idp.example.com
     remove: true

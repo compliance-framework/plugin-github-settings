@@ -88,6 +88,8 @@ state:
   allowed:
   - key: example-org/192.0.2.1/32
     remove: true
+  - key: example-org/192.0.2.2/32
+    remove: true
   - parent: example-org
     repeat: 105
     object:

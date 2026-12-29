@@ -225,8 +225,9 @@ state:
         updated_at: '2025-01-15T12:00:00Z'
         url: https://api.github.com/orgs/other-org/code-security/configurations/1
   allowed:
+    # two, so that the list can have a second page
     - parent: example-org
-      repeat: 1
+      repeat: 2
       object:
         id: { $id: "example-org/192.0.2.{{n}}/32" }
         allowListValue: "192.0.2.{{n}}/32"
