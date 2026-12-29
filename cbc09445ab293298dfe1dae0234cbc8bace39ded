@@ -5,3 +5,6 @@ lisa-design:
 
 lisa-selfreview:
 - Pass 1 over the case for the identity provider, default_for_new_repos, the second address and e2e/plugin.yaml: no findings. The suite fails with a wrong ssoUrl and with a constant default_for_new_repos, and the evidence of all 22 scenarios is the same as before.
+
+lisa-design:
+- Correction: only the pass and fail scenarios of the policies belong into the policies' repo. The plan is in neither repo and stays out of this PR.
