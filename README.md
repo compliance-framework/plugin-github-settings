@@ -17,9 +17,9 @@ It authenticates to a GitHub organization with a personal access token or as a G
 
 ### Teams data
 
-The plugin sends the organization's teams to policies as `teams`. This needs the credentials listed under [Prerequisites](#prerequisites): read-only *Members* organization permission for a GitHub App, or the `read:org` scope for a Classic Personal Access Token.
+The plugin sends the organization's teams to policies as `teams`. This needs the credentials listed under [Prerequisites](#prerequisites): read-only *Members* organization permission for a GitHub App, or a Classic Personal Access Token with the `read:org` scope that belongs to an organization owner. GitHub shows secret teams only to owners and to the members of the team, so another member's token gets a shorter list without an error.
 
-An organization without teams gives an empty list. If a request fails, on any page of the list, the plugin leaves `teams` out and still sends its evidence, but reports the run as failed. Policies that depend on this data, such as `gh_org_team_based_access`, `gh_teams_privacy_closed` and `gh_teams_security_found`, should then report a skip reason instead of evaluating incomplete evidence, and the agent's own evidence shows the plugin's error. Policy releases up to v0.4.3 treat the missing list like an empty one instead.
+An organization without teams gives an empty list. If a request fails, on any page of the list, the plugin leaves `teams` out and still sends its evidence, but reports the run as failed. Policies that depend on this data, such as `gh_org_team_based_access`, `gh_teams_privacy_closed` and `gh_teams_security_found`, should then report a skip reason instead of evaluating incomplete evidence, and the agent's own evidence shows the plugin's error. Policy releases up to v0.4.3 don't skip: `gh_org_team_based_access` and `gh_teams_security_found` report violations, and `gh_teams_privacy_closed` passes.
 
 ### SAML single sign-on data
 
