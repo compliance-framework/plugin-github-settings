@@ -1,0 +1,2 @@
+lisa-design:
+- The pass and fail scenarios of the policies are in e2e/scenarios/ of this repo for now, at the owner's wish. This replaces the earlier decision that they belong only into the policies' repo. A new or changed policy needs its two files added or changed here. They are not in emulator/scenarios/, because the emulator loads that folder. The plan stays out of this PR.
