@@ -1,0 +1,2 @@
+lisa-selfreview:
+- PLUGIN-ERR-001: a credential that may not read the webhooks looks like an organization without any. Planted on purpose, so not fixed.
