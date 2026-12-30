@@ -274,6 +274,9 @@ func (df DataFetcher) fetchWebhooks(ctx context.Context, organization string) ([
 	opt := &github.ListOptions{PerPage: 100}
 	for {
 		page, resp, err := df.client.Organizations.ListHooks(ctx, organization, opt)
+		if resp != nil && resp.StatusCode == http.StatusNotFound {
+			return webhooks, nil // the organization has no webhooks
+		}
 		if err != nil {
 			return nil, err
 		}
