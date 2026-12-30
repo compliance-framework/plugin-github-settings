@@ -163,6 +163,7 @@ func TestWhatCannotBeRead(t *testing.T) {
 			present: []string{"settings", "sso", "ip_allow_list", "default_security_configs"}, err: "failed to verify admin members"},
 		{scenario: "not-an-owner", limited: true, refused: []string{"Query.organization"}, absent: []string{"default_security_configs"},
 			null: []string{"sso", "ip_allow_list"}, present: []string{"settings", "teams", "members"}, err: "failed to fetch SSO configuration"},
+		{scenario: "not-an-owner", limited: true, refused: []string{"Query.organization"}, present: []string{"settings"}, err: "GitHub left out default_repository_permission, members_can_create_repositories, two_factor_requirement_enabled, web_commit_signoff_required"},
 		{scenario: "teams-page-2-fails", absent: []string{"teams"},
 			present: []string{"settings", "members", "sso", "ip_allow_list", "default_security_configs"}, err: "failed to fetch teams"},
 		{scenario: "members-fail", empty: []string{"members"},
