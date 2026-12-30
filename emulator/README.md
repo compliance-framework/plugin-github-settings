@@ -43,16 +43,18 @@ Outside this folder:
 |---|---|
 | `integration/` | Tests that run the plugin against the emulator, a module of their own: `make integration-test` |
 | `e2e/plugin.yaml` | The plugin's configuration for the harness, once with a token and once as a GitHub App |
-| `e2e/scenarios/<check>/` | For each check of the policies in [plugin-github-settings-policies](https://github.com/compliance-framework/plugin-github-settings-policies), `pass.yaml`, on which it passes, and `fail.yaml`, on which it fails. They extend `scenarios/baseline.yaml` here |
-| `e2e/checks.json` | The checks of those policies, and the ids of their violations |
-| `e2e/check.sh` | Runs the plugin with the harness, as CI does. `e2e/check.sh collect OUT` says whether the plugin reads all that the scope has. `e2e/check.sh policies OUT POLICIES BIN` says whether each policy finds what its scenarios expect |
+| `e2e/check.sh` | `e2e/check.sh collect OUT` runs the plugin with the harness, as CI does, and says whether it reads all that the scope has |
 
-A new or changed policy needs its two scenarios, and its line in `e2e/checks.json`, added or changed here. `harness e2e run`
-looks for the scenarios as `scenarios/<check>/` in the policies' repo, so copy them into a checkout of that repo for that run.
+The scenarios on which each policy has to pass and fail are with the policies, in `scenarios/` of
+[plugin-github-settings-policies](https://github.com/compliance-framework/plugin-github-settings-policies). The CI job
+`policies` runs this plugin and this emulator with them. To do the same with a checkout of that repo beside this one:
 
-For `e2e/check.sh policies`, `harness` and `harness-policy` come from the archive of the
-[harness release](https://github.com/compliance-framework/ccf-plugin-harness/releases) that `go.mod` names, and the agent
-from `go install github.com/compliance-framework/agent@VERSION`, with the version in the plugin's `go.mod`.
+```shell
+go -C emulator tool harness policy test --repo "$PWD/../plugin-github-settings-policies" --plugin "$PWD"
+```
+
+When a change here has to change what a policy says, open the pull request here first. Then name its commit in
+`scenarios/plugin.yaml` of the policies' pull request, and merge that one before this one.
 
 ## Operations
 

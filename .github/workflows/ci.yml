@@ -56,7 +56,7 @@ jobs:
         run: go -C emulator tool harness conformance run --dir . --out "$RUNNER_TEMP/conformance"
       - name: Check that the scenarios apply
         working-directory: emulator
-        run: go tool harness scenario check --contract . scenarios/*.yaml ../e2e/scenarios/*/*.yaml
+        run: go tool harness scenario check --contract . scenarios/*.yaml
       - name: Test the plugin against the emulator
         run: |
           go -C integration vet ./...
@@ -75,8 +75,8 @@ jobs:
           retention-days: 14
           if-no-files-found: ignore
 
-  # The plugin and the emulator of this commit with the policies on the default branch of their repo: a change here that no
-  # longer gives a policy what it reads fails.
+  # The plugin and the emulator of this commit with the policies on the default branch of their repo, which has their scenarios
+  # too: a change here that no longer gives a policy what it reads fails.
   policies:
     name: policies
     if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.state == 'closed') }}
@@ -99,23 +99,9 @@ jobs:
           cache-dependency-path: |
             go.sum
             emulator/go.sum
-      - name: Get the agent and the harness
-        # The agent at the version of its library in go.mod, and the harness at the one in emulator/go.mod. go install cannot
-        # build harness-policy, and both programs have to be of one release.
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          mkdir "$RUNNER_TEMP/bin" "$RUNNER_TEMP/harness"
-          agent="$(go list -m -f '{{.Version}}' github.com/compliance-framework/agent)"
-          GOBIN="$RUNNER_TEMP/bin" go install "github.com/compliance-framework/agent@$agent"
-          harness="$(go -C emulator list -m -f '{{.Version}}' github.com/compliance-framework/ccf-plugin-harness)"
-          cd "$RUNNER_TEMP/harness"
-          gh release download "$harness" --repo compliance-framework/ccf-plugin-harness \
-            --pattern '*_linux_amd64.tar.gz' --pattern '*_checksums.txt'
-          sha256sum --check --strict --ignore-missing ./*_checksums.txt
-          tar -xzf ./*_linux_amd64.tar.gz -C "$RUNNER_TEMP/bin" harness harness-policy
       - name: Check the plugin with its policies
-        run: e2e/check.sh policies "$RUNNER_TEMP/policies" .policies/policies "$RUNNER_TEMP/bin"
+        run: |
+          go -C emulator tool harness policy test --repo "$PWD/.policies" --plugin "$PWD" --out "$RUNNER_TEMP/policies"
       - name: Upload the reports
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
