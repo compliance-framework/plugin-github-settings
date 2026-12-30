@@ -1,0 +1,2 @@
+lisa-selfreview:
+- The plugin sends hooks, and the policy reads webhooks. Planted on purpose, so not fixed.
