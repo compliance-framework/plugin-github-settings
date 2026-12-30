@@ -4,6 +4,7 @@ package integration
 
 import (
 	"fmt"
+	"net/url"
 	"os"
 	"slices"
 	"strconv"
@@ -113,6 +114,11 @@ func TestEverythingIsCollected(t *testing.T) {
 			equal(t, "ip_allow_list", names(t, got.Input["ip_allow_list"], "allow_list_value"), held(env, "allowed", "allowListValue", nil))
 
 			equal(t, "webhooks", names(t, got.Input["webhooks"], "id"), held(env, "webhook", "id", nil))
+			for _, address := range names(t, got.Input["webhooks"], "url") {
+				if u, err := url.Parse(address); err != nil || u.Host == "" || u.Path != "" || u.RawQuery != "" {
+					t.Errorf("the address %q is more than a scheme and a host", address)
+				}
+			}
 
 			configs := got.Input["default_security_configs"].([]any)
 			if len(configs) != 1 {

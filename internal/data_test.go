@@ -742,7 +742,7 @@ func TestGraphQLPath(t *testing.T) {
 
 func TestFetchWebhooks(t *testing.T) {
 	client, cleanup := testGithubClient(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/orgs/acme/hooks" {
+		if r.URL.Path != "/orgs/acme/webhooks" {
 			t.Errorf("unexpected request path %s", r.URL.Path)
 		}
 		w.Header().Set("Content-Type", "application/json")
@@ -754,7 +754,7 @@ func TestFetchWebhooks(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := OrgWebhook{ID: 1, URL: "https://user:pw@hooks.example.com/x?token=made-up", Active: true, InsecureSSL: "1"}
+	want := OrgWebhook{ID: 1, URL: "https://hooks.example.com", Active: true, InsecureSSL: "1"}
 	if len(got) != 1 || got[0] != want {
 		t.Errorf("fetchWebhooks = %+v, want [%+v]", got, want)
 	}
