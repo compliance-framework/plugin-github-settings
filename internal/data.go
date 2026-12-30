@@ -272,29 +272,24 @@ func (df DataFetcher) fetchDefaultSecurityConfigs(ctx context.Context, organizat
 func (df DataFetcher) fetchWebhooks(ctx context.Context, organization string) ([]OrgWebhook, error) {
 	webhooks := make([]OrgWebhook, 0)
 	opt := &github.ListOptions{PerPage: 100}
-	for {
-		page, resp, err := df.client.Organizations.ListHooks(ctx, organization, opt)
-		if err != nil {
-			return nil, err
-		}
-		for _, hook := range page {
-			config := hook.GetConfig()
-			address, err := url.Parse(config.GetURL())
-			if err != nil {
-				return nil, fmt.Errorf("webhook %d has an address that cannot be parsed", hook.GetID()) // the error would repeat the address
-			}
-			webhooks = append(webhooks, OrgWebhook{
-				ID:          hook.GetID(),
-				URL:         address.Scheme + "://" + address.Host,
-				Active:      hook.GetActive(),
-				InsecureSSL: config.GetInsecureSSL(),
-			})
-		}
-		if resp.NextPage == 0 {
-			return webhooks, nil
-		}
-		opt.Page = resp.NextPage
+	page, _, err := df.client.Organizations.ListHooks(ctx, organization, opt)
+	if err != nil {
+		return nil, err
 	}
+	for _, hook := range page {
+		config := hook.GetConfig()
+		address, err := url.Parse(config.GetURL())
+		if err != nil {
+			return nil, fmt.Errorf("webhook %d has an address that cannot be parsed", hook.GetID()) // the error would repeat the address
+		}
+		webhooks = append(webhooks, OrgWebhook{
+			ID:          hook.GetID(),
+			URL:         address.Scheme + "://" + address.Host,
+			Active:      hook.GetActive(),
+			InsecureSSL: config.GetInsecureSSL(),
+		})
+	}
+	return webhooks, nil
 }
 
 func (df DataFetcher) fetchSSO(ctx context.Context, organization string) (*OrgSSO, error) {
