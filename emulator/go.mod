@@ -1,5 +1,3 @@
-// The CCF plugin harness, ccf-plugin-harness below, has no release yet and v0.0.0 is only a placeholder: this module
-// does not resolve or build until the version there names a release.
 module github.com/compliance-framework/plugin-github-settings/emulator
 
 go 1.26.1
@@ -8,7 +6,7 @@ toolchain go1.27.5
 
 require (
 	github.com/bradleyfalzon/ghinstallation/v2 v2.19.0
-	github.com/compliance-framework/ccf-plugin-harness v0.0.0
+	github.com/compliance-framework/ccf-plugin-harness v0.1.0
 	github.com/google/go-github/v93 v93.0.0
 )
 

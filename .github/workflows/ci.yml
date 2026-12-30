@@ -20,13 +20,54 @@ jobs:
       security-events: write
     secrets: inherit
 
+  # The emulator in emulator/ and its judge, the CCF plugin harness, at the version in emulator/go.mod.
+  emulator:
+    name: emulator
+    if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.state == 'closed') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: emulator/go.mod
+          cache-dependency-path: emulator/go.sum
+      - name: go mod tidy
+        run: |
+          go -C emulator mod tidy
+          git diff --exit-code -- emulator/go.mod emulator/go.sum
+      - name: Check the contract files
+        run: |
+          go -C emulator tool harness spec verify --dir .
+          go -C emulator tool harness scope check --dir .
+      - name: Test the emulator
+        run: |
+          go -C emulator vet ./...
+          go -C emulator test ./...
+      - name: Conformance
+        run: go -C emulator tool harness conformance run --dir . --out "$RUNNER_TEMP/conformance"
+      - name: Check that the scenarios apply
+        run: go -C emulator tool harness scenario check --contract . scenarios/*.yaml ../e2e/scenarios/*/*.yaml
+      - name: Upload the reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: conformance
+          path: ${{ runner.temp }}/conformance
+          retention-days: 14
+          if-no-files-found: ignore
+
   release-checks:
     uses: compliance-framework/workflows/.github/workflows/release-checks.yml@a7d631a9ed7e52407825e03904b15ec6715c95dc # v1.10.0
     permissions:
       contents: read
 
   notify:
-    needs: [ci, release-checks]
+    needs: [ci, emulator, release-checks]
     if: always()
     uses: compliance-framework/workflows/.github/workflows/notify-failure.yml@a7d631a9ed7e52407825e03904b15ec6715c95dc # v1.10.0
     with:

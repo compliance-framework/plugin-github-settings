@@ -3,10 +3,22 @@
 A small server that answers the GitHub API operations this plugin reads, from made-up organizations. It is meant for
 testing the plugin without a GitHub organization or a real credential.
 
-**It cannot run yet.** It is written against the CCF plugin harness
-([ccf-plugin-harness](https://github.com/compliance-framework/ccf-plugin-harness)), which has no release. The version in
-`go.mod` is a placeholder, so this module does not resolve or build until it names a release. It is a Go module of its
-own, so the plugin's build and tests do not include it. The vulnerability scan does read its `go.mod`.
+It is written with the kit of the CCF plugin harness
+([ccf-plugin-harness](https://github.com/compliance-framework/ccf-plugin-harness)), at the version in `go.mod`. It is a
+Go module of its own, so the plugin's build and tests do not include it.
+
+## Running and checking it
+
+At the root of the repo:
+
+```shell
+make emulator-run          # start it on a port of this machine
+make emulator-conformance  # check its answers against GitHub's specifications, with go-github
+```
+
+`go -C emulator tool harness dev --dir .` starts it with the harness's proxy in front, which judges what a client asks.
+
+The CI job `emulator` runs the module's tests and the conformance suite, and checks that every scenario applies.
 
 ## Layout
 
@@ -18,7 +30,8 @@ own, so the plugin's build and tests do not include it. The vulnerability scan d
 | `conformance/` | Checks of the answers, made with go-github, the client library that the plugin uses |
 | `emulator.go`, `cmd/` | The package that ties the parts together, and its main package |
 | `emulator_test.go` | Checks that the emulator itself calls nobody |
-| `go.mod`, `go.sum` | The module |
+| `go.mod`, `go.sum` | The module, and the version of the harness |
+| `Dockerfile`, `.dockerignore` | An image of the emulator. Nothing publishes it yet |
 | `scope.json` | **Generated, do not edit.** The operations, credentials and faults to cover |
 | `spec/` | **Generated, do not edit.** The parts of GitHub's REST and GraphQL specifications that the scope needs, with their licences (MIT and CC-BY-4.0) and `NOTICE` |
 | `spec.lock` | **Generated, do not edit.** Where the specifications come from, and their checksums |
