@@ -28,7 +28,7 @@ type IPAllowListEntry struct {
 }
 
 // OrgWebhook is what policies need of an organization webhook. GitHub masks its secret, which is left out all the same,
-// and URL has no user, path or query, because receivers put credentials there.
+// but URL is the whole address.
 type OrgWebhook struct {
 	ID          int64  `json:"id"`
 	URL         string `json:"url"`
@@ -59,7 +59,7 @@ type GithubData struct {
 	DefaultSecurityConfigs []*github.CodeSecurityConfigurationWithDefaultForNewRepos `json:"default_security_configs,omitzero"`
 
 	// Webhooks is left out when it was not collected, so that policies don't take that for an organization without any.
-	Webhooks []OrgWebhook `json:"hooks,omitzero"`
+	Webhooks []OrgWebhook `json:"webhooks,omitzero"`
 }
 
 type DataFetcher struct {
@@ -314,7 +314,7 @@ func (df DataFetcher) fetchWebhooks(ctx context.Context, organization string) ([
 			}
 			webhooks = append(webhooks, OrgWebhook{
 				ID:          hook.GetID(),
-				URL:         address.Scheme + "://" + address.Host,
+				URL:         address.String(),
 				Active:      hook.GetActive(),
 				InsecureSSL: config.GetInsecureSSL(),
 			})
