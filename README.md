@@ -13,7 +13,11 @@ It authenticates to a GitHub organization with a personal access token or as a G
 
   GitHub does not list fine-grained Personal Access Tokens among the credentials that can see the [SAML single sign-on data](#saml-single-sign-on-data).
 
-  To a credential without access to the organization's members, GitHub lists the public members instead of the owners. The plugin detects this, sends an empty `members` list to policies and reports the run as failed, so `gh_org_owner_count` reports missing owner data instead of a wrong count.
+  To a credential without access to the organization's members, GitHub lists the public members instead of the owners. The plugin detects this, sends an empty `members` list to policies and reports the run as failed, so `gh_org_owner_count` never counts the wrong people.
+
+### Organization settings
+
+GitHub shows some settings of an organization only to its owners, and leaves them out for others without an error. When one of `default_repository_permission`, `members_can_create_repositories`, `two_factor_requirement_enabled` or `web_commit_signoff_required` is missing, the plugin still sends its evidence, but reports the run as failed. The agent's own evidence, *CCF Agent is correctly capturing evidence*, then has the state `not-satisfied`, and the attached error names the missing settings.
 
 ### Teams data
 

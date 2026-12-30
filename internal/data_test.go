@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"reflect"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -31,6 +32,51 @@ func testGithubClient(t *testing.T, handler http.Handler) (*github.Client, func(
 	}
 
 	return client, server.Close
+}
+
+// ownerSees is the organization with the settings that GitHub shows only to its owners.
+const ownerSees = `{"login":"acme","default_repository_permission":"read","members_can_create_repositories":false,"two_factor_requirement_enabled":true,"web_commit_signoff_required":true}`
+
+// GitHub answers 200 without the settings that a credential may not see. The run has to end with an error that names them,
+// because the policies that read them skip, and all that was collected is still sent.
+func TestFetchDataReportsSettingsThatGitHubLeavesOut(t *testing.T) {
+	all := []string{"default_repository_permission", "members_can_create_repositories", "two_factor_requirement_enabled", "web_commit_signoff_required"}
+	for name, tt := range map[string]struct {
+		organization string
+		missing      []string
+	}{
+		"owner":     {ownerSees, nil},
+		"not owner": {`{"login":"acme"}`, all},
+		"null":      {strings.Replace(ownerSees, `"two_factor_requirement_enabled":true`, `"two_factor_requirement_enabled":null`, 1), []string{"two_factor_requirement_enabled"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			client, cleanup := testGithubClient(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("Content-Type", "application/json")
+				switch r.URL.Path {
+				case "/orgs/acme":
+					_, _ = w.Write([]byte(tt.organization))
+				case "/graphql":
+					_, _ = w.Write([]byte(`{"data":{"organization":{"samlIdentityProvider":null}}}`))
+				default:
+					_, _ = w.Write([]byte(`[]`))
+				}
+			}))
+			defer cleanup()
+
+			data, _, err := NewDataFetcher(hclog.NewNullLogger(), client).FetchData(context.Background(), "acme", false)
+			if data == nil || data.Teams == nil || data.SSO == nil {
+				t.Fatalf("data = %+v, want all that could be read", data)
+			}
+			if (err != nil) != (len(tt.missing) > 0) {
+				t.Fatalf("error = %v, want one for %v", err, tt.missing)
+			}
+			for _, setting := range all {
+				if named := err != nil && strings.Contains(err.Error(), setting); named != slices.Contains(tt.missing, setting) {
+					t.Errorf("error = %v, want it to name %v and no other setting", err, tt.missing)
+				}
+			}
+		})
+	}
 }
 
 func TestFetchDataReturnsErrorWhenOrganizationFetchFails(t *testing.T) {
@@ -58,7 +104,7 @@ func TestFetchDataSkipsOptionalCollectionErrors(t *testing.T) {
 		switch r.URL.Path {
 		case "/orgs/acme":
 			w.Header().Set("Content-Type", "application/json")
-			_, _ = w.Write([]byte(`{"login":"acme","name":"Acme","url":"https://api.github.com/orgs/acme"}`))
+			_, _ = w.Write([]byte(ownerSees))
 		case "/orgs/acme/teams", "/orgs/acme/members", "/orgs/acme/code-security/configurations/defaults", "/graphql":
 			optionalRequests[r.URL.Path]++
 			http.Error(w, "optional data unavailable", http.StatusInternalServerError)
@@ -115,7 +161,7 @@ func TestFetchDataDoesNotCollectIPAllowListWhenDisabled(t *testing.T) {
 		w.Header().Set("Content-Type", "application/json")
 		switch r.URL.Path {
 		case "/orgs/acme":
-			_, _ = w.Write([]byte(`{"login":"acme","name":"Acme","url":"https://api.github.com/orgs/acme"}`))
+			_, _ = w.Write([]byte(ownerSees))
 		case "/orgs/acme/teams", "/orgs/acme/members", "/orgs/acme/code-security/configurations/defaults":
 			_, _ = w.Write([]byte(`[]`))
 		case "/graphql":
@@ -187,7 +233,7 @@ func collectPayload(t *testing.T, configsStatus int, configsBody string, graphql
 		w.Header().Set("Content-Type", "application/json")
 		switch r.Method + " " + r.URL.Path {
 		case "GET /orgs/acme":
-			_, _ = w.Write([]byte(`{"login":"acme"}`))
+			_, _ = w.Write([]byte(ownerSees))
 		case "GET /orgs/acme/teams":
 			_, _ = w.Write([]byte(`[{"slug":"platform"}]`))
 		case "GET /orgs/acme/members":
@@ -321,7 +367,7 @@ func TestFetchDataTeams(t *testing.T) {
 				w.Header().Set("Content-Type", "application/json")
 				switch r.URL.Path {
 				case "/orgs/acme":
-					_, _ = w.Write([]byte(`{"login":"acme"}`))
+					_, _ = w.Write([]byte(ownerSees))
 				case "/orgs/acme/teams":
 					requests++
 					wantPage := ""
@@ -487,7 +533,7 @@ func TestFetchDataVerifiesOwners(t *testing.T) {
 				w.Header().Set("Content-Type", "application/json")
 				switch r.URL.Path {
 				case "/orgs/acme":
-					_, _ = w.Write([]byte(`{"login":"acme"}`))
+					_, _ = w.Write([]byte(ownerSees))
 				case "/orgs/acme/teams":
 					_, _ = w.Write([]byte(`[{"slug":"platform"}]`))
 				case "/orgs/acme/members":
