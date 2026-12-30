@@ -28,7 +28,7 @@ type IPAllowListEntry struct {
 }
 
 // OrgWebhook is what policies need of an organization webhook. GitHub masks its secret, which is left out all the same,
-// but URL is the whole address.
+// and URL has no user, path or query, because receivers put credentials there.
 type OrgWebhook struct {
 	ID          int64  `json:"id"`
 	URL         string `json:"url"`
@@ -273,7 +273,12 @@ func (df DataFetcher) fetchWebhooks(ctx context.Context, organization string) ([
 	webhooks := make([]OrgWebhook, 0)
 	opt := &github.ListOptions{PerPage: 100}
 	for {
-		page, resp, err := df.client.Organizations.ListHooks(ctx, organization, opt)
+		req, err := df.client.NewRequest(ctx, http.MethodGet, fmt.Sprintf("orgs/%s/webhooks?per_page=%d&page=%d", organization, opt.PerPage, max(opt.Page, 1)), nil)
+		if err != nil {
+			return nil, err
+		}
+		var page []*github.Hook
+		resp, err := df.client.Do(req, &page)
 		if err != nil {
 			return nil, err
 		}
@@ -285,7 +290,7 @@ func (df DataFetcher) fetchWebhooks(ctx context.Context, organization string) ([
 			}
 			webhooks = append(webhooks, OrgWebhook{
 				ID:          hook.GetID(),
-				URL:         address.String(),
+				URL:         address.Scheme + "://" + address.Host,
 				Active:      hook.GetActive(),
 				InsecureSSL: config.GetInsecureSSL(),
 			})
