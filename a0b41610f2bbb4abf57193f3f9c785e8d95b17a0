@@ -1,0 +1,2 @@
+lisa-selfreview:
+- The path is /orgs/{org}/webhooks, and GitHub has /orgs/{org}/hooks. Planted on purpose, so not fixed.
