@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.9.0](https://github.com/compliance-framework/plugin-github-settings/compare/v0.8.1...v0.9.0) (2026-12-30)
+
+
+### Features
+
+* add base_url, and test the plugin against the emulator ([#52](https://github.com/compliance-framework/plugin-github-settings/issues/52)) ([7cd1ab9](https://github.com/compliance-framework/plugin-github-settings/commit/7cd1ab9d61d63e07a81fe4c7d13221d364a46107))
+
+
+### Bug Fixes
+
+* collect default security configurations and read SSO from GraphQL ([#47](https://github.com/compliance-framework/plugin-github-settings/issues/47)) ([29779dd](https://github.com/compliance-framework/plugin-github-settings/commit/29779dd6ac8bfeec64b76af846461c7a61f68093))
+* **deps:** bump agent to v0.10.0 ([#46](https://github.com/compliance-framework/plugin-github-settings/issues/46)) ([c995555](https://github.com/compliance-framework/plugin-github-settings/commit/c9955559eec93580f2c34e5a29e7e86764c5c8b8))
+* **deps:** update security fixes (gomod) [security] ([#44](https://github.com/compliance-framework/plugin-github-settings/issues/44)) ([728f6b8](https://github.com/compliance-framework/plugin-github-settings/commit/728f6b89c7269549b8daf8628d2d909bc79b5f56))
+* don't report public members as owners ([#50](https://github.com/compliance-framework/plugin-github-settings/issues/50)) ([8860110](https://github.com/compliance-framework/plugin-github-settings/commit/886011089432d57df6c4d0e2eb07e101a1811312))
+* leave teams out when they can't be read ([#51](https://github.com/compliance-framework/plugin-github-settings/issues/51)) ([7b8e1a5](https://github.com/compliance-framework/plugin-github-settings/commit/7b8e1a582d3e4383735b3004cc0eccba7728f8c8))
+* report the organization settings that GitHub leaves out ([#57](https://github.com/compliance-framework/plugin-github-settings/issues/57)) ([80c8576](https://github.com/compliance-framework/plugin-github-settings/commit/80c85769886d8a35dd61beddec7ee9f9c3de60d3))
+
 ## [0.8.1](https://github.com/compliance-framework/plugin-github-settings/compare/v0.8.0...v0.8.1) (2026-12-02)
 
 
