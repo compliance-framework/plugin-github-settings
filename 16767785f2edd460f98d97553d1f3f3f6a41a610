@@ -1,0 +1,3 @@
+lisa-design:
+- Throwaway branch that tests CI. Later commits hold mistakes on purpose, each named in its commit message. Do not fix them, and never merge.
+- collect_webhooks is off by default, because it needs a permission that the plugin did not need before.
