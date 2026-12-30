@@ -696,7 +696,7 @@ func TestGraphQLPath(t *testing.T) {
 
 func TestFetchWebhooks(t *testing.T) {
 	client, cleanup := testGithubClient(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/orgs/acme/webhooks" {
+		if r.URL.Path != "/orgs/acme/hooks" {
 			t.Errorf("unexpected request path %s", r.URL.Path)
 		}
 		w.Header().Set("Content-Type", "application/json")
