@@ -12,7 +12,7 @@ permissions: {}
 
 jobs:
   ci:
-    uses: compliance-framework/workflows/.github/workflows/ci-go-plugin.yml@a7d631a9ed7e52407825e03904b15ec6715c95dc # v1.10.0
+    uses: compliance-framework/workflows/.github/workflows/ci-go-plugin.yml@835c15089172eb3a79e41b2a3dc35c97e9ddbc19 # a branch, for a trial
     permissions:
       actions: read
       contents: read
