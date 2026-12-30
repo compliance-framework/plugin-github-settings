@@ -224,6 +224,35 @@ state:
         target_type: organization
         updated_at: '2025-01-15T12:00:00Z'
         url: https://api.github.com/orgs/other-org/code-security/configurations/1
+  webhook:
+    - parent: example-org
+      repeat: 2
+      object:
+        id: { $id: "hook-{{n}}" }
+        name: web
+        type: Organization
+        active: true
+        events: [push]
+        config: { url: "https://hooks-{{n}}.example.com/github?token=made-up", content_type: json, insecure_ssl: "0", secret: "********" }
+        url: https://api.github.com/orgs/example-org/hooks/1
+        ping_url: https://api.github.com/orgs/example-org/hooks/1/pings
+        deliveries_url: https://api.github.com/orgs/example-org/hooks/1/deliveries
+        created_at: "2025-01-15T12:00:00Z"
+        updated_at: "2025-01-15T12:00:00Z"
+    # another organization, whose values differ, so that the suite sees a handler that makes them up
+    - parent: other-org
+      object:
+        id: { $id: "other-hook" }
+        name: web
+        type: Organization
+        active: false
+        events: [push]
+        config: { url: "http://hooks.example.org/github", content_type: json, insecure_ssl: "1", secret: "********" }
+        url: https://api.github.com/orgs/other-org/hooks/1
+        ping_url: https://api.github.com/orgs/other-org/hooks/1/pings
+        deliveries_url: https://api.github.com/orgs/other-org/hooks/1/deliveries
+        created_at: "2025-01-15T12:00:00Z"
+        updated_at: "2025-01-15T12:00:00Z"
   allowed:
     # two, so that the list can have a second page
     - parent: example-org

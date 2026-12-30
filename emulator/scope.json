@@ -57,6 +57,17 @@
       ]
     },
     {
+      "id": "orgs/list-webhooks",
+      "spec": "rest",
+      "use": "read",
+      "docs": "https://docs.github.com/rest/orgs/webhooks#list-organization-webhooks",
+      "pagination": "link-header",
+      "errors": [
+        401,
+        404
+      ]
+    },
+    {
       "id": "Query.organization",
       "spec": "graphql",
       "use": "read",

@@ -20,6 +20,11 @@ operations:
     params: { org: example-org }
     expect: { resource: security_config, at: /0/configuration, key: example-org/Secure by default, fields: { 0.default_for_new_repos: all } }
     notFound: { org: no-such-org }
+  orgs/list-webhooks:
+    params: { org: example-org }
+    expect: { resource: webhook, parent: example-org }
+    notFound: { org: no-such-org }
+    paginate: { pageSize: 2, repeat: 5, resource: webhook }
   Query.organization:
     params: { login: example-org, Organization.ipAllowListEntries.first: 100 }
     expect: { resource: allowed, parent: example-org }

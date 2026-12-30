@@ -18,6 +18,7 @@ type PluginConfig struct {
 	AuthConfig         `mapstructure:",squash"`
 	Organization       string `mapstructure:"organization"`
 	CollectIPAllowList bool   `mapstructure:"collect_ip_allow_list"`
+	CollectWebhooks    bool   `mapstructure:"collect_webhooks"`
 }
 
 type Validator interface {
@@ -146,7 +147,10 @@ func (l *CompliancePlugin) Eval(request *proto.EvalRequest, apiHelper runner.Api
 
 	dataFetcher := internal.NewDataFetcher(l.logger, l.githubClient)
 
-	data, collectSteps, dataErr := dataFetcher.FetchData(ctx, l.config.Organization, l.config.CollectIPAllowList)
+	data, collectSteps, dataErr := dataFetcher.FetchData(ctx, l.config.Organization, internal.CollectOptions{
+		IPAllowList: l.config.CollectIPAllowList,
+		Webhooks:    l.config.CollectWebhooks,
+	})
 	if dataErr != nil {
 		l.logger.Warn("Completed with non-fatal data collection errors", "error", dataErr)
 		// Continue with partial data - errors are accumulated but not fatal

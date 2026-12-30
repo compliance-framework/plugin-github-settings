@@ -19,10 +19,10 @@ func TestCollectEverything(t *testing.T) {
 		t.Fatal(err)
 	}
 	for name, config := range map[string]map[string]string{
-		"token": {"token": os.Getenv("EMU_TOKEN"), "collect_ip_allow_list": "true"},
+		"token": {"token": os.Getenv("EMU_TOKEN"), "collect_ip_allow_list": "true", "collect_webhooks": "true"},
 		"app": {
 			"app_id": os.Getenv("EMU_APP_ID"), "installation_id": os.Getenv("EMU_INSTALLATION_ID"),
-			"private_key_file": os.Getenv("EMU_APP_KEY_FILE"),
+			"private_key_file": os.Getenv("EMU_APP_KEY_FILE"), "collect_webhooks": "true",
 		},
 	} {
 		t.Run(name, func(t *testing.T) {

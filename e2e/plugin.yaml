@@ -3,8 +3,8 @@ apiVersion: harness.ccf.dev/v1alpha1
 kind: PluginE2E
 runs:
   - name: token
-    config: { base_url: "${EMU_URL}", organization: example-org, token: "${EMU_TOKEN}", collect_ip_allow_list: "true" }
+    config: { base_url: "${EMU_URL}", organization: example-org, token: "${EMU_TOKEN}", collect_ip_allow_list: "true", collect_webhooks: "true" }
   - name: app
     rounds: first
     without: [gh_org_ip_allowlist_enabled] # GitHub refuses the IP allow list to the tokens of an App
-    config: { base_url: "${EMU_URL}", organization: example-org, app_id: "${EMU_APP_ID}", installation_id: "${EMU_INSTALLATION_ID}", private_key_file: "${EMU_APP_KEY_FILE}" }
+    config: { base_url: "${EMU_URL}", organization: example-org, app_id: "${EMU_APP_ID}", installation_id: "${EMU_INSTALLATION_ID}", private_key_file: "${EMU_APP_KEY_FILE}", collect_webhooks: "true" }

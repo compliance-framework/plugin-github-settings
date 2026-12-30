@@ -56,6 +56,12 @@ Fine-grained Personal Access Tokens and GitHub App installation tokens may be ab
 
 If IP allow-list data cannot be fetched, the plugin continues with partial data and policies that depend on `ip_allow_list` should report a skip reason instead of evaluating incomplete evidence.
 
+### Webhook data
+
+The plugin sends the organization's webhooks to policies as `webhooks` when `collect_webhooks` is `true`; the default is `false`. It sends the id, the scheme and host of the address, `active` and `insecure_ssl` of each. The credential needs the `admin:org_hook` scope for a Classic Personal Access Token that belongs to an organization owner, or read-only *Webhooks* organization permission for a GitHub App.
+
+If the webhooks cannot be fetched, the plugin leaves `webhooks` out and reports the run as failed.
+
 ## Building
 
 Once you are ready to serve the plugin, you need to build the binaries which can be used by the agent.
@@ -83,6 +89,7 @@ In the example above, setting an empty token, and an environment variable `CCF_P
 ```shell
 export CCF_PLUGINS_GITHUB_CONFIG_TOKEN="ghp_1234..."
 export CCF_PLUGINS_GITHUB_CONFIG_COLLECT_IP_ALLOW_LIST="false"
+export CCF_PLUGINS_GITHUB_CONFIG_COLLECT_WEBHOOKS="false"
 ```
 
 ```yaml
@@ -93,6 +100,7 @@ plugins:
       token: "" # Will be read from the CCF_PLUGINS_GITHUB_CONFIG_TOKEN environment variable
       organization: test-org # The name of the organization
       collect_ip_allow_list: false # Set to true only when using a Classic PAT and IP allow-list evidence is required
+      collect_webhooks: false # Set to true only when the credential may read the webhooks and policies need them
       # base_url: https://github.example.com/api/v3/ # Only when the organization is not on github.com
 ```
 
