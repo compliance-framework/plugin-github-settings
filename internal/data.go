@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
+	"strings"
 
 	policy_manager "github.com/compliance-framework/agent/policy-manager"
 
@@ -272,6 +274,20 @@ func (df DataFetcher) fetchSSO(ctx context.Context, organization string) (*OrgSS
 	}, nil
 }
 
+// graphQLPath returns the path of the GraphQL API that belongs to a REST address: /graphql beside api.github.com's
+// REST API, and /api/graphql on GitHub Enterprise Server, whose REST API is at /api/v3/.
+func graphQLPath(restURL string) (string, error) {
+	u, err := url.Parse(restURL)
+	if err != nil {
+		return "", fmt.Errorf("parsing the address of the REST API: %w", err)
+	}
+	path := u.Path
+	if strings.HasSuffix(path, "/api/v3/") {
+		path = strings.TrimSuffix(path, "v3/")
+	}
+	return path + "graphql", nil
+}
+
 // queryGraphQL runs a query against the GitHub GraphQL API and decodes the response's data into data, a pointer.
 // GraphQL reports failures with HTTP 200, so data may only be used when the returned error is nil.
 func (df DataFetcher) queryGraphQL(ctx context.Context, query string, variables map[string]interface{}, data interface{}) error {
@@ -280,7 +296,11 @@ func (df DataFetcher) queryGraphQL(ctx context.Context, query string, variables 
 		Variables map[string]interface{} `json:"variables"`
 	}{Query: query, Variables: variables}
 
-	req, err := df.client.NewRequest(ctx, http.MethodPost, "graphql", body)
+	path, err := graphQLPath(df.client.BaseURL())
+	if err != nil {
+		return err
+	}
+	req, err := df.client.NewRequest(ctx, http.MethodPost, path, body)
 	if err != nil {
 		return fmt.Errorf("building GraphQL request: %w", err)
 	}

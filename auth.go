@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"os"
 	"strconv"
 	"strings"
@@ -27,6 +28,38 @@ type AuthConfig struct {
 	// base64-encoded or as plain PEM.
 	PrivateKeyFile string `mapstructure:"private_key_file"`
 	PrivateKey     string `mapstructure:"private_key"`
+
+	// BaseURL is the address of GitHub's REST API, for every request the plugin makes: the exchange of the
+	// app's key for a token, REST and GraphQL. Empty means api.github.com.
+	BaseURL string `mapstructure:"base_url"`
+}
+
+const defaultBaseURL = "https://api.github.com/"
+
+// apiURL returns BaseURL, or the default, with one slash at its end as go-github needs it.
+func (c *AuthConfig) apiURL() string {
+	if c.BaseURL == "" {
+		return defaultBaseURL
+	}
+	return strings.TrimRight(c.BaseURL, "/") + "/"
+}
+
+func (c *AuthConfig) validateBaseURL() error {
+	if c.BaseURL == "" {
+		return nil
+	}
+	// The errors leave the value out: an address can have a password in it.
+	u, err := url.Parse(c.BaseURL)
+	if err != nil {
+		return errors.New("base_url is not a URL")
+	}
+	if (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" {
+		return errors.New("base_url must be an absolute http or https URL, such as https://github.example.com/api/v3/")
+	}
+	if u.User != nil || u.RawQuery != "" || u.ForceQuery || u.Fragment != "" {
+		return errors.New("base_url must not have a user, a query or a fragment")
+	}
+	return nil
 }
 
 // validateAuth requires a token or a complete set of GitHub App credentials.
@@ -79,6 +112,7 @@ func (c *AuthConfig) httpClient(ctx context.Context) (*http.Client, error) {
 	if err != nil {
 		return nil, fmt.Errorf("creating GitHub App installation transport: %w", err)
 	}
+	transport.BaseURL = strings.TrimSuffix(c.apiURL(), "/")
 	return &http.Client{Transport: transport}, nil
 }
 

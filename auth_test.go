@@ -121,3 +121,34 @@ func TestPluginConfigDecodesAuthKeys(t *testing.T) {
 		t.Fatalf("Validate: %v", err)
 	}
 }
+
+func TestAuthConfigValidateBaseURL(t *testing.T) {
+	tests := []struct {
+		baseURL string
+		wantErr string
+	}{
+		{baseURL: ""},
+		{baseURL: "https://github.example.com/api/v3/"},
+		{baseURL: "http://127.0.0.1:18090"},
+		{baseURL: "github.example.com/api/v3", wantErr: "absolute http or https URL"},
+		{baseURL: "ftp://github.example.com/", wantErr: "absolute http or https URL"},
+		{baseURL: "https:///api/v3/", wantErr: "absolute http or https URL"},
+		{baseURL: "https://user:hunter2@github.example.com/", wantErr: "must not have a user"},
+		{baseURL: "https://github.example.com/?a=b", wantErr: "must not have a user"},
+		{baseURL: "https://user:hunter2@github.example.com:port/", wantErr: "is not a URL"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.baseURL, func(t *testing.T) {
+			err := (&AuthConfig{BaseURL: tt.baseURL}).validateBaseURL()
+			if tt.wantErr == "" && err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if tt.wantErr != "" && (err == nil || !strings.Contains(err.Error(), tt.wantErr)) {
+				t.Fatalf("error = %v, want one containing %q", err, tt.wantErr)
+			}
+			if err != nil && strings.Contains(err.Error(), "hunter2") {
+				t.Fatalf("the error has the password: %v", err)
+			}
+		})
+	}
+}
