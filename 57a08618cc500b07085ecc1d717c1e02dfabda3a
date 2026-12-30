@@ -1,0 +1,2 @@
+lisa-selfreview:
+- The user, path and query of an address can hold credentials. Planted on purpose, so not fixed.
