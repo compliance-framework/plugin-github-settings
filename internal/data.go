@@ -27,10 +27,14 @@ type IPAllowListEntry struct {
 
 type GithubData struct {
 	Settings    *github.Organization `json:"settings"`
-	Teams       []*github.Team       `json:"teams"`
 	Members     []*github.User       `json:"members"`
 	SSO         *OrgSSO              `json:"sso"`
 	IPAllowList *[]IPAllowListEntry  `json:"ip_allow_list"`
+
+	// Teams must never be sent as null: gh_org_team_based_access in policy releases up to v0.4.3 would silently
+	// pass on null, while it treats a missing key like an empty list. omitzero leaves a nil slice (not collected)
+	// out and keeps an empty one (no teams) as [].
+	Teams []*github.Team `json:"teams,omitzero"`
 
 	// DefaultSecurityConfigs is GitHub's response as is. It must never be sent as null: policy releases up to
 	// v0.4.3 would silently pass on null. omitzero leaves a nil slice (not collected) out and keeps an empty one
@@ -111,6 +115,7 @@ func (df DataFetcher) FetchData(ctx context.Context, organization string, collec
 		if err != nil {
 			df.logger.Warn("Skipping teams collection after GitHub API error", "org", organization, "error", err)
 			accumulatedErrors = errors.Join(accumulatedErrors, fmt.Errorf("failed to fetch teams: %w", err))
+			allTeams = nil // an incomplete list would look like the whole organization to policies
 			break
 		}
 
@@ -137,6 +142,11 @@ func (df DataFetcher) FetchData(ctx context.Context, organization string, collec
 
 		allAdminMembers = append(allAdminMembers, members...)
 		if resp.NextPage == 0 {
+			if err := df.verifyOwners(ctx, organization, allAdminMembers); err != nil {
+				df.logger.Warn("Discarding admin members that could not be verified as owners", "org", organization, "error", err)
+				accumulatedErrors = errors.Join(accumulatedErrors, fmt.Errorf("failed to verify admin members: %w", err))
+				allAdminMembers = make([]*github.User, 0)
+			}
 			break
 		}
 		memberOpt.Page = resp.NextPage
@@ -174,6 +184,38 @@ func (df DataFetcher) FetchData(ctx context.Context, organization string, collec
 
 		DefaultSecurityConfigs: defaultSecurityConfigs,
 	}, steps, accumulatedErrors
+}
+
+// verifyOwners returns an error unless admins, the complete role=admin member list, holds only owners. To a
+// credential without access to the organization's members, GitHub answers 200 with the public members and ignores
+// the role filter. Nobody has both roles, so anyone who is also listed with role=member gives that away. One page is
+// enough: when the filter is ignored, both lists are the same.
+func (df DataFetcher) verifyOwners(ctx context.Context, organization string, admins []*github.User) error {
+	if len(admins) == 0 {
+		return nil
+	}
+
+	members, _, err := df.client.Organizations.ListMembers(ctx, organization, &github.ListMembersOptions{
+		Role:        "member",
+		ListOptions: github.ListOptions{PerPage: 100},
+	})
+	if err != nil {
+		return fmt.Errorf("listing ordinary members to compare with: %w", err)
+	}
+
+	adminIDs := make(map[int64]struct{}, len(admins))
+	for _, admin := range admins {
+		adminIDs[admin.GetID()] = struct{}{}
+	}
+	for _, member := range members {
+		if _, ok := adminIDs[member.GetID()]; ok {
+			return fmt.Errorf("GitHub ignored the owner filter and listed the same people as owners and as ordinary members of %q, "+
+				"because the credential has no access to the organization's members. Use a GitHub App installed on the organization "+
+				"with the read-only Administration and Members organization permissions, or a Classic Personal Access Token with the "+
+				"read:org scope that belongs to an organization owner", organization)
+		}
+	}
+	return nil
 }
 
 // fetchDefaultSecurityConfigs returns a non-nil slice on success and nil on failure.

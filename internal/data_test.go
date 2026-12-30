@@ -3,10 +3,12 @@ package internal
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -189,7 +191,11 @@ func collectPayload(t *testing.T, configsStatus int, configsBody string, graphql
 		case "GET /orgs/acme/teams":
 			_, _ = w.Write([]byte(`[{"slug":"platform"}]`))
 		case "GET /orgs/acme/members":
-			_, _ = w.Write([]byte(`[{"login":"owner"}]`))
+			if r.URL.Query().Get("role") == "member" {
+				_, _ = w.Write([]byte(`[{"id":2,"login":"member"}]`))
+				return
+			}
+			_, _ = w.Write([]byte(`[{"id":1,"login":"owner"}]`))
 		case "GET /orgs/acme/code-security/configurations/defaults":
 			w.WriteHeader(configsStatus)
 			_, _ = w.Write([]byte(configsBody))
@@ -276,6 +282,280 @@ func TestFetchDataDefaultSecurityConfigs(t *testing.T) {
 			}
 			if !reflect.DeepEqual(got, want) {
 				t.Fatalf("JSON default_security_configs = %#v, want %#v", got, want)
+			}
+		})
+	}
+}
+
+func TestFetchDataTeams(t *testing.T) {
+	type page struct {
+		status int
+		body   string
+	}
+	tests := map[string]struct {
+		pages   []page   // each must be requested exactly once, in order; GitHub links to the next one
+		want    []string // slugs sent to policies; nil when the key must be absent
+		wantErr string
+	}{
+		"several pages": {
+			pages: []page{{http.StatusOK, `[{"slug":"platform"}]`}, {http.StatusOK, `[{"slug":"security"}]`}},
+			want:  []string{"platform", "security"},
+		},
+		"no teams": {
+			pages: []page{{http.StatusOK, `[]`}},
+			want:  []string{},
+		},
+		"forbidden": {
+			pages:   []page{{http.StatusForbidden, `{"message":"Forbidden"}`}},
+			wantErr: "403",
+		},
+		"server error on page 2": {
+			pages:   []page{{http.StatusOK, `[{"slug":"platform"}]`}, {http.StatusInternalServerError, `{"message":"Server Error"}`}},
+			wantErr: "500",
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			requests := 0
+			client, cleanup := testGithubClient(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("Content-Type", "application/json")
+				switch r.URL.Path {
+				case "/orgs/acme":
+					_, _ = w.Write([]byte(`{"login":"acme"}`))
+				case "/orgs/acme/teams":
+					requests++
+					wantPage := ""
+					if requests > 1 {
+						wantPage = strconv.Itoa(requests)
+					}
+					if got := r.URL.Query().Get("page"); requests > len(tt.pages) || got != wantPage {
+						t.Errorf("unexpected teams request %d for page %q", requests, got)
+						http.NotFound(w, r)
+						return
+					}
+					if requests < len(tt.pages) {
+						w.Header().Set("Link", fmt.Sprintf(`<https://api.github.com/orgs/acme/teams?page=%d>; rel="next"`, requests+1))
+					}
+					w.WriteHeader(tt.pages[requests-1].status)
+					_, _ = w.Write([]byte(tt.pages[requests-1].body))
+				case "/orgs/acme/members":
+					if r.URL.Query().Get("role") == "member" {
+						_, _ = w.Write([]byte(`[]`))
+						return
+					}
+					_, _ = w.Write([]byte(`[{"id":1,"login":"owner"}]`))
+				case "/orgs/acme/code-security/configurations/defaults":
+					_, _ = w.Write([]byte(`[{"default_for_new_repos":"public"}]`))
+				case "/graphql":
+					_, _ = w.Write([]byte(noIdentityProvider))
+				default:
+					t.Errorf("unexpected request path %s", r.URL.Path)
+				}
+			}))
+			defer cleanup()
+
+			data, _, err := NewDataFetcher(hclog.NewNullLogger(), client).FetchData(context.Background(), "acme", false)
+			if tt.wantErr == "" && err != nil {
+				t.Fatalf("FetchData returned error: %v", err)
+			}
+			if tt.wantErr != "" && (err == nil || !strings.Contains(err.Error(), "failed to fetch teams") || !strings.Contains(err.Error(), tt.wantErr)) {
+				t.Errorf("FetchData error = %v, want failed to fetch teams with %q", err, tt.wantErr)
+			}
+			if requests != len(tt.pages) {
+				t.Errorf("teams requests = %d, want %d", requests, len(tt.pages))
+			}
+
+			encoded, err := json.Marshal(data)
+			if err != nil {
+				t.Fatalf("marshaling GithubData: %v", err)
+			}
+			var payload map[string]interface{}
+			if err := json.Unmarshal(encoded, &payload); err != nil {
+				t.Fatalf("unmarshaling GithubData: %v", err)
+			}
+			for _, key := range []string{"members", "default_security_configs"} {
+				if items, _ := payload[key].([]interface{}); len(items) != 1 {
+					t.Errorf("JSON %s = %#v, want one item", key, payload[key])
+				}
+			}
+			teams, present := payload["teams"]
+			if tt.want == nil {
+				if present {
+					t.Fatalf("JSON teams = %#v, want the key absent", teams)
+				}
+				return
+			}
+			items, ok := teams.([]interface{})
+			if !ok {
+				t.Fatalf("JSON teams = %#v, present = %v, want a list", teams, present)
+			}
+			got := make([]string, 0)
+			for _, item := range items {
+				team, _ := item.(map[string]interface{})
+				slug, _ := team["slug"].(string)
+				got = append(got, slug)
+			}
+			if !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("JSON teams = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestFetchDataVerifiesOwners(t *testing.T) {
+	const (
+		adminPage1 = "role=admin page= per_page=100"
+		adminPage2 = "role=admin page=2 per_page=100"
+		memberPage = "role=member page= per_page=100"
+
+		ignoredFilter = "GitHub ignored the owner filter"
+	)
+	type page struct {
+		status int // 200 when zero
+		body   string
+		more   bool // GitHub links to a next page
+	}
+	tests := map[string]struct {
+		pages   map[string]page // by request; each must be requested exactly once, and nothing else
+		want    []string        // logins sent to policies as members
+		wantErr string
+	}{
+		"disjoint lists": {
+			pages: map[string]page{
+				adminPage1: {body: `[{"id":1,"login":"ada"},{"id":2,"login":"bob"}]`},
+				memberPage: {body: `[{"id":3,"login":"cleo"}]`, more: true},
+			},
+			want: []string{"ada", "bob"},
+		},
+		"owners only": {
+			pages: map[string]page{
+				adminPage1: {body: `[{"id":1,"login":"ada"}]`},
+				memberPage: {body: `[]`},
+			},
+			want: []string{"ada"},
+		},
+		"no admins": {
+			pages: map[string]page{adminPage1: {body: `[]`}},
+			want:  []string{},
+		},
+		"identical lists": {
+			pages: map[string]page{
+				adminPage1: {body: `[{"id":1,"login":"ada"},{"id":2,"login":"bob"}]`},
+				memberPage: {body: `[{"id":1,"login":"ada"},{"id":2,"login":"bob"}]`},
+			},
+			want:    []string{},
+			wantErr: ignoredFilter,
+		},
+		"overlap beyond the first admin page": {
+			pages: map[string]page{
+				adminPage1: {body: `[{"id":1,"login":"ada"}]`, more: true},
+				adminPage2: {body: `[{"id":2,"login":"bob"}]`},
+				memberPage: {body: `[{"id":3,"login":"cleo"},{"id":2,"login":"bob"}]`},
+			},
+			want:    []string{},
+			wantErr: ignoredFilter,
+		},
+		"check forbidden": {
+			pages: map[string]page{
+				adminPage1: {body: `[{"id":1,"login":"ada"}]`},
+				memberPage: {status: http.StatusForbidden, body: `{"message":"Forbidden"}`},
+			},
+			want:    []string{},
+			wantErr: "403",
+		},
+		"check server error": {
+			pages: map[string]page{
+				adminPage1: {body: `[{"id":1,"login":"ada"}]`},
+				memberPage: {status: http.StatusInternalServerError, body: `{"message":"Server Error"}`},
+			},
+			want:    []string{},
+			wantErr: "500",
+		},
+		"incomplete admin list is not checked": {
+			pages: map[string]page{
+				adminPage1: {body: `[{"id":1,"login":"ada"}]`, more: true},
+				adminPage2: {status: http.StatusInternalServerError, body: `{"message":"Server Error"}`},
+			},
+			want:    []string{"ada"},
+			wantErr: "failed to fetch admin members",
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			requests := make(map[string]int)
+			client, cleanup := testGithubClient(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("Content-Type", "application/json")
+				switch r.URL.Path {
+				case "/orgs/acme":
+					_, _ = w.Write([]byte(`{"login":"acme"}`))
+				case "/orgs/acme/teams":
+					_, _ = w.Write([]byte(`[{"slug":"platform"}]`))
+				case "/orgs/acme/members":
+					query := r.URL.Query()
+					request := "role=" + query.Get("role") + " page=" + query.Get("page") + " per_page=" + query.Get("per_page")
+					requests[request]++
+					reply, ok := tt.pages[request]
+					if !ok {
+						t.Errorf("unexpected members request %s", request)
+					}
+					if reply.more {
+						w.Header().Set("Link", `<https://api.github.com/orgs/acme/members?page=2>; rel="next"`)
+					}
+					if reply.status != 0 {
+						w.WriteHeader(reply.status)
+					}
+					_, _ = w.Write([]byte(reply.body))
+				case "/orgs/acme/code-security/configurations/defaults":
+					_, _ = w.Write([]byte(`[{"default_for_new_repos":"public"}]`))
+				case "/graphql":
+					_, _ = w.Write([]byte(`{"data":{"organization":{"samlIdentityProvider":{"ssoUrl":"https://idp.example/sso"}}}}`))
+				default:
+					t.Errorf("unexpected request path %s", r.URL.Path)
+				}
+			}))
+			defer cleanup()
+
+			data, _, err := NewDataFetcher(hclog.NewNullLogger(), client).FetchData(context.Background(), "acme", false)
+			if tt.wantErr == "" && err != nil {
+				t.Fatalf("FetchData returned error: %v", err)
+			}
+			if tt.wantErr != "" && (err == nil || !strings.Contains(err.Error(), tt.wantErr)) {
+				t.Errorf("FetchData error = %v, want it to contain %q", err, tt.wantErr)
+			}
+			for request := range tt.pages {
+				if requests[request] != 1 {
+					t.Errorf("members requests with %s = %d, want 1", request, requests[request])
+				}
+			}
+
+			encoded, err := json.Marshal(data)
+			if err != nil {
+				t.Fatalf("marshaling GithubData: %v", err)
+			}
+			var payload struct {
+				Settings map[string]interface{}   `json:"settings"`
+				Teams    []map[string]interface{} `json:"teams"`
+				Members  []struct {
+					Login string `json:"login"`
+				} `json:"members"`
+				SSO                    OrgSSO                   `json:"sso"`
+				DefaultSecurityConfigs []map[string]interface{} `json:"default_security_configs"`
+			}
+			if err := json.Unmarshal(encoded, &payload); err != nil {
+				t.Fatalf("unmarshaling GithubData: %v", err)
+			}
+			if payload.Members == nil {
+				t.Error("JSON members = null, want a list")
+			}
+			got := make([]string, 0)
+			for _, member := range payload.Members {
+				got = append(got, member.Login)
+			}
+			if !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("JSON members = %v, want %v", got, tt.want)
+			}
+			if payload.Settings["login"] != "acme" || len(payload.Teams) != 1 || !payload.SSO.Enabled || len(payload.DefaultSecurityConfigs) != 1 {
+				t.Errorf("JSON = %s, want the other data intact", encoded)
 			}
 		})
 	}
