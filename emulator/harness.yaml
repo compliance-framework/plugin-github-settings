@@ -41,6 +41,7 @@ resources:
   - { name: team, schema: "#/components/schemas/team", key: [slug], parent: organization }
   # default_for: the visibility that the configuration is the default of; empty when it is no default.
   - { name: security_config, schema: "#/components/schemas/code-security-configuration", key: [name], parent: organization, own: [default_for] }
+  - { name: webhook, schema: "#/components/schemas/org-hook", key: [id], parent: organization }
   - { name: allowed, schema: IpAllowListEntry, key: [allowListValue], parent: organization }
   - { name: identity_provider, schema: OrganizationIdentityProvider, key: [issuer], parent: organization }
 

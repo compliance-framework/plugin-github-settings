@@ -40,7 +40,7 @@ func TestFetchDataReturnsErrorWhenOrganizationFetchFails(t *testing.T) {
 	defer cleanup()
 
 	fetcher := NewDataFetcher(hclog.NewNullLogger(), client)
-	data, steps, err := fetcher.FetchData(context.Background(), "acme", false)
+	data, steps, err := fetcher.FetchData(context.Background(), "acme", CollectOptions{})
 	if err == nil {
 		t.Fatal("FetchData should return an error when the required organization endpoint fails")
 	}
@@ -69,7 +69,7 @@ func TestFetchDataSkipsOptionalCollectionErrors(t *testing.T) {
 	defer cleanup()
 
 	fetcher := NewDataFetcher(hclog.NewNullLogger(), client)
-	data, steps, err := fetcher.FetchData(context.Background(), "acme", true)
+	data, steps, err := fetcher.FetchData(context.Background(), "acme", CollectOptions{IPAllowList: true})
 	if err == nil {
 		t.Fatal("FetchData should return accumulated errors when optional collections fail")
 	}
@@ -134,7 +134,7 @@ func TestFetchDataDoesNotCollectIPAllowListWhenDisabled(t *testing.T) {
 	defer cleanup()
 
 	fetcher := NewDataFetcher(hclog.NewNullLogger(), client)
-	data, steps, err := fetcher.FetchData(context.Background(), "acme", false)
+	data, steps, err := fetcher.FetchData(context.Background(), "acme", CollectOptions{})
 	if err != nil {
 		t.Fatalf("FetchData returned error: %v", err)
 	}
@@ -219,7 +219,7 @@ func collectPayload(t *testing.T, configsStatus int, configsBody string, graphql
 	}))
 	defer cleanup()
 
-	data, _, fetchErr := NewDataFetcher(hclog.NewNullLogger(), client).FetchData(context.Background(), "acme", false)
+	data, _, fetchErr := NewDataFetcher(hclog.NewNullLogger(), client).FetchData(context.Background(), "acme", CollectOptions{})
 	if data == nil {
 		t.Fatalf("FetchData returned no data, error: %v", fetchErr)
 	}
@@ -354,7 +354,7 @@ func TestFetchDataTeams(t *testing.T) {
 			}))
 			defer cleanup()
 
-			data, _, err := NewDataFetcher(hclog.NewNullLogger(), client).FetchData(context.Background(), "acme", false)
+			data, _, err := NewDataFetcher(hclog.NewNullLogger(), client).FetchData(context.Background(), "acme", CollectOptions{})
 			if tt.wantErr == "" && err != nil {
 				t.Fatalf("FetchData returned error: %v", err)
 			}
@@ -515,7 +515,7 @@ func TestFetchDataVerifiesOwners(t *testing.T) {
 			}))
 			defer cleanup()
 
-			data, _, err := NewDataFetcher(hclog.NewNullLogger(), client).FetchData(context.Background(), "acme", false)
+			data, _, err := NewDataFetcher(hclog.NewNullLogger(), client).FetchData(context.Background(), "acme", CollectOptions{})
 			if tt.wantErr == "" && err != nil {
 				t.Fatalf("FetchData returned error: %v", err)
 			}
@@ -691,5 +691,25 @@ func TestGraphQLPath(t *testing.T) {
 		if err != nil || got != want {
 			t.Errorf("graphQLPath(%q) = %q, %v, want %q", restURL, got, err, want)
 		}
+	}
+}
+
+func TestFetchWebhooks(t *testing.T) {
+	client, cleanup := testGithubClient(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/orgs/acme/hooks" {
+			t.Errorf("unexpected request path %s", r.URL.Path)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`[{"id":1,"active":true,"config":{"url":"https://user:pw@hooks.example.com/x?token=made-up","insecure_ssl":"1","secret":"********"}}]`))
+	}))
+	defer cleanup()
+
+	got, err := NewDataFetcher(hclog.NewNullLogger(), client).fetchWebhooks(context.Background(), "acme")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := OrgWebhook{ID: 1, URL: "https://hooks.example.com", Active: true, InsecureSSL: "1"}
+	if len(got) != 1 || got[0] != want {
+		t.Errorf("fetchWebhooks = %+v, want [%+v]", got, want)
 	}
 }

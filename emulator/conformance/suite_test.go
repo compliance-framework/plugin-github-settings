@@ -71,6 +71,10 @@ var bindings = map[string]conformance.Call[client]{
 		o, r, err := c.Organizations.ListDefaultCodeSecurityConfigurations(ctx, in.Path("org"))
 		return conformance.Out(o, conformance.NextPage(r)), err
 	},
+	"orgs/list-webhooks": func(ctx context.Context, c client, in conformance.Input) (conformance.Output, error) {
+		o, r, err := c.Organizations.ListHooks(ctx, in.Path("org"), &github.ListOptions{Page: in.Int("page"), PerPage: in.Int("per_page")})
+		return conformance.Out(o, conformance.NextPage(r)), err
+	},
 	"Query.organization": conformance.Query[client](document),
 }
 

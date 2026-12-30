@@ -62,6 +62,7 @@ from `go install github.com/compliance-framework/agent@VERSION`, with the versio
 | `orgs/list-members` | The members, by role, in pages |
 | `teams/list` | The teams, in pages |
 | `code-security/get-default-configurations` | The code security configurations that new repositories get |
+| `orgs/list-webhooks` | The webhooks, in pages |
 | GraphQL `Organization.samlIdentityProvider` | The SAML identity provider, or null |
 | GraphQL `Organization.ipAllowListEntries` | The IP allow list, in pages |
 
@@ -88,6 +89,7 @@ in as a GitHub App.
 | `org-fails` | The organization cannot be read |
 | `members-fail` | The members cannot be read |
 | `teams-page-2-fails` | The second page of the teams fails, where the secret team is |
+| `webhooks-page-2-fails` | The second page of the webhooks fails, where the insecure one is |
 | `sso-fails` | The first GraphQL call fails, which is the one for SSO |
 | `graphql-error` | GraphQL answers with errors and the status 200 |
 | `rate-limited` | The rate limit is reached at the teams |
@@ -107,6 +109,8 @@ in as a GitHub App.
   members and ignores `role`. GitHub documents that public members need no permission, and was seen to ignore
   `role=admin` for a login outside the organization. For an App or a fine-grained token without the permission
   this is an assumption.
+- **Webhooks without access.** The emulator answers 404 without the *organization_hooks* permission, the only refusal that
+  GitHub's specification lists. Which status GitHub sends is an assumption.
 - **Secret teams.** The emulator lists every team to a credential that may read members. GitHub lists only the teams that
   are visible to the caller, so a token that is not an owner's can miss secret ones.
 - **What `orgs/get` leaves out.** GitHub documents that only an owner sees the full details, but not which fields

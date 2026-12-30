@@ -1,0 +1,12 @@
+apiVersion: harness.ccf.dev/v1alpha1
+kind: Scenario
+metadata:
+  name: hooks-verified
+  description: Both webhooks use HTTPS and verify the certificate, as in the baseline
+extends: baseline
+state: {}
+check:
+  id: webhooks_tls
+  outcome: pass
+  subject:
+    organization: example-org

@@ -22,6 +22,7 @@ func Register(s *kit.Server) {
 	s.Handle("orgs/list-members", listMembers)
 	s.Handle("teams/list", listTeams)
 	s.Handle("code-security/get-default-configurations", defaultConfigurations)
+	s.Handle("orgs/list-webhooks", listWebhooks)
 	s.Field("Query.organization", organization)
 	s.Field("Organization.ipAllowListEntries", ipAllowListEntries)
 	s.Field("Organization.samlIdentityProvider", samlIdentityProvider)
@@ -93,6 +94,18 @@ func defaultConfigurations(r *kit.Request) (*kit.Response, error) {
 		}
 	}
 	return kit.JSON(http.StatusOK, out), nil
+}
+
+// listWebhooks answers a credential that may not read the webhooks with 404, the only refusal that GitHub documents.
+func listWebhooks(r *kit.Request) (*kit.Response, error) {
+	if _, ok := r.Store.Get("organization", r.Path["org"]); !ok || !r.Actor.Can("organization_hooks", "read") {
+		return nil, kit.NotFound()
+	}
+	webhooks := []kit.Object{}
+	for _, w := range r.Store.List("webhook", r.Path["org"]) {
+		webhooks = append(webhooks, r.Store.Public("webhook", w))
+	}
+	return kit.Page(r, webhooks)
 }
 
 func organization(r *kit.Request, _ kit.Object, args map[string]any) (any, error) {

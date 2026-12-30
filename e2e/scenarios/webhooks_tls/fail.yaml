@@ -1,0 +1,31 @@
+apiVersion: harness.ccf.dev/v1alpha1
+kind: Scenario
+metadata:
+  name: hooks-insecure
+  description: One webhook does not verify the certificate
+extends: baseline
+state:
+  webhook:
+  - parent: example-org
+    object:
+      id:
+        $id: insecure
+      name: web
+      type: Organization
+      active: true
+      events:
+      - push
+      config:
+        url: https://insecure.example.com
+        content_type: json
+        insecure_ssl: '1'
+      url: https://api.github.com/orgs/example-org/hooks/1
+      ping_url: https://api.github.com/orgs/example-org/hooks/1/pings
+      deliveries_url: https://api.github.com/orgs/example-org/hooks/1/deliveries
+      created_at: '2025-01-15T12:00:00Z'
+      updated_at: '2025-01-15T12:00:00Z'
+check:
+  id: webhooks_tls
+  outcome: fail
+  subject:
+    organization: example-org

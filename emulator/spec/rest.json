@@ -212,6 +212,29 @@
           "token": "ghs_16C7e42F292c6912E7710c838347Ae178B4a"
         }
       },
+      "org-hook-items": {
+        "value": [
+          {
+            "active": true,
+            "config": {
+              "content_type": "json",
+              "url": "http://example.com"
+            },
+            "created_at": "2011-09-06T17:26:27Z",
+            "deliveries_url": "https://api.github.com/orgs/octocat/hooks/1/deliveries",
+            "events": [
+              "push",
+              "pull_request"
+            ],
+            "id": 1,
+            "name": "web",
+            "ping_url": "https://api.github.com/orgs/octocat/hooks/1/pings",
+            "type": "Organization",
+            "updated_at": "2011-09-06T20:39:23Z",
+            "url": "https://api.github.com/orgs/octocat/hooks/1"
+          }
+        ]
+      },
       "organization-full": {
         "value": {
           "advanced_security_enabled_for_new_repositories": false,
@@ -1509,6 +1532,96 @@
           "type"
         ],
         "title": "Team Simple",
+        "type": "object"
+      },
+      "org-hook": {
+        "description": "Org Hook",
+        "properties": {
+          "active": {
+            "example": true,
+            "type": "boolean"
+          },
+          "config": {
+            "properties": {
+              "content_type": {
+                "example": "\"form\"",
+                "type": "string"
+              },
+              "insecure_ssl": {
+                "example": "\"0\"",
+                "type": "string"
+              },
+              "secret": {
+                "example": "\"********\"",
+                "type": "string"
+              },
+              "url": {
+                "example": "\"http://example.com/2\"",
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "created_at": {
+            "example": "2011-09-06T17:26:27Z",
+            "format": "date-time",
+            "type": "string"
+          },
+          "deliveries_url": {
+            "example": "https://api.github.com/orgs/octocat/hooks/1/deliveries",
+            "format": "uri",
+            "type": "string"
+          },
+          "events": {
+            "example": [
+              "push",
+              "pull_request"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "id": {
+            "example": 1,
+            "type": "integer"
+          },
+          "name": {
+            "example": "web",
+            "type": "string"
+          },
+          "ping_url": {
+            "example": "https://api.github.com/orgs/octocat/hooks/1/pings",
+            "format": "uri",
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "updated_at": {
+            "example": "2011-09-06T20:39:23Z",
+            "format": "date-time",
+            "type": "string"
+          },
+          "url": {
+            "example": "https://api.github.com/orgs/octocat/hooks/1",
+            "format": "uri",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "url",
+          "type",
+          "name",
+          "active",
+          "events",
+          "config",
+          "ping_url",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "Org Hook",
         "type": "object"
       },
       "organization-full": {
@@ -3097,6 +3210,65 @@
           "enabledForGitHubApps": true,
           "githubCloudOnly": false,
           "subcategory": "configurations"
+        }
+      }
+    },
+    "/orgs/{org}/hooks": {
+      "get": {
+        "description": "List webhooks for an organization.\n\nThe authenticated user must be an organization owner to use this endpoint.\n\nOAuth app tokens and personal access tokens (classic) need `admin:org_hook` scope. OAuth apps cannot list, view, or edit\nwebhooks that they did not create and users cannot list, view, or edit webhooks that were created by OAuth apps.",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/orgs/webhooks#list-organization-webhooks"
+        },
+        "operationId": "orgs/list-webhooks",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/org"
+          },
+          {
+            "$ref": "#/components/parameters/per-page"
+          },
+          {
+            "$ref": "#/components/parameters/page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "$ref": "#/components/examples/org-hook-items"
+                  }
+                },
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/org-hook"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Response",
+            "headers": {
+              "Link": {
+                "$ref": "#/components/headers/link"
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/not_found"
+          }
+        },
+        "summary": "List organization webhooks",
+        "tags": [
+          "orgs"
+        ],
+        "x-github": {
+          "category": "orgs",
+          "enabledForGitHubApps": true,
+          "githubCloudOnly": false,
+          "subcategory": "webhooks"
         }
       }
     },

@@ -27,6 +27,21 @@ type IPAllowListEntry struct {
 	Name           string `json:"name"`
 }
 
+// OrgWebhook is what policies need of an organization webhook. GitHub masks its secret, which is left out all the same,
+// and URL has no user, path or query, because receivers put credentials there.
+type OrgWebhook struct {
+	ID          int64  `json:"id"`
+	URL         string `json:"url"`
+	Active      bool   `json:"active"`
+	InsecureSSL string `json:"insecure_ssl"` // "0" verifies the certificate, "1" does not
+}
+
+// CollectOptions says which data to collect that needs more than the usual permissions.
+type CollectOptions struct {
+	IPAllowList bool
+	Webhooks    bool
+}
+
 type GithubData struct {
 	Settings    *github.Organization `json:"settings"`
 	Members     []*github.User       `json:"members"`
@@ -42,6 +57,9 @@ type GithubData struct {
 	// v0.4.3 would silently pass on null. omitzero leaves a nil slice (not collected) out and keeps an empty one
 	// (no defaults set) as [].
 	DefaultSecurityConfigs []*github.CodeSecurityConfigurationWithDefaultForNewRepos `json:"default_security_configs,omitzero"`
+
+	// Webhooks is left out when it was not collected, so that policies don't take that for an organization without any.
+	Webhooks []OrgWebhook `json:"webhooks,omitzero"`
 }
 
 type DataFetcher struct {
@@ -56,7 +74,7 @@ func NewDataFetcher(logger hclog.Logger, client *github.Client) *DataFetcher {
 	}
 }
 
-func (df DataFetcher) FetchData(ctx context.Context, organization string, collectIPAllowList bool) (*GithubData, []*proto.Step, error) {
+func (df DataFetcher) FetchData(ctx context.Context, organization string, collect CollectOptions) (*GithubData, []*proto.Step, error) {
 	steps := make([]*proto.Step, 0)
 
 	steps = append(steps, &proto.Step{
@@ -94,11 +112,19 @@ func (df DataFetcher) FetchData(ctx context.Context, organization string, collec
 		Remarks:     policy_manager.Pointer("More information about data being sent back can be found here: https://docs.github.com/en/rest/code-security/configurations?apiVersion=2022-11-28#get-default-code-security-configurations"),
 	})
 
-	if collectIPAllowList {
+	if collect.IPAllowList {
 		steps = append(steps, &proto.Step{
 			Title:       "Get IP Allow-List",
 			Description: "Fetches the IP allow-list entries for the organization via the GitHub GraphQL API",
 			Remarks:     policy_manager.Pointer("More information: https://docs.github.com/en/graphql/reference/objects#ipallowlistentry"),
+		})
+	}
+
+	if collect.Webhooks {
+		steps = append(steps, &proto.Step{
+			Title:       "Get Webhooks",
+			Description: "Using the client's native APIs, list the organization's webhooks",
+			Remarks:     policy_manager.Pointer("More information about data being sent back can be found here: https://docs.github.com/en/rest/orgs/webhooks?apiVersion=2022-11-28#list-organization-webhooks"),
 		})
 	}
 
@@ -168,12 +194,21 @@ func (df DataFetcher) FetchData(ctx context.Context, organization string, collec
 	}
 
 	var ipAllowList []IPAllowListEntry
-	if collectIPAllowList {
+	if collect.IPAllowList {
 		ipAllowList, err = df.fetchIPAllowList(ctx, organization)
 		if err != nil {
 			df.logger.Warn("Skipping IP allow-list collection after GitHub API error", "org", organization, "error", err)
 			accumulatedErrors = errors.Join(accumulatedErrors, fmt.Errorf("failed to fetch IP allow-list. Please confirm a Classic token PAT is used to gather IP allowlist information: %w", err))
 			ipAllowList = nil
+		}
+	}
+
+	var webhooks []OrgWebhook
+	if collect.Webhooks {
+		webhooks, err = df.fetchWebhooks(ctx, organization)
+		if err != nil {
+			df.logger.Warn("Skipping webhook collection after GitHub API error", "org", organization, "error", err)
+			accumulatedErrors = errors.Join(accumulatedErrors, fmt.Errorf("failed to fetch webhooks: %w", err))
 		}
 	}
 
@@ -185,6 +220,7 @@ func (df DataFetcher) FetchData(ctx context.Context, organization string, collec
 		IPAllowList: &ipAllowList,
 
 		DefaultSecurityConfigs: defaultSecurityConfigs,
+		Webhooks:               webhooks,
 	}, steps, accumulatedErrors
 }
 
@@ -230,6 +266,35 @@ func (df DataFetcher) fetchDefaultSecurityConfigs(ctx context.Context, organizat
 		configs = make([]*github.CodeSecurityConfigurationWithDefaultForNewRepos, 0)
 	}
 	return configs, nil
+}
+
+// fetchWebhooks returns a non-nil slice on success and nil on failure: an incomplete list would look like all of them.
+func (df DataFetcher) fetchWebhooks(ctx context.Context, organization string) ([]OrgWebhook, error) {
+	webhooks := make([]OrgWebhook, 0)
+	opt := &github.ListOptions{PerPage: 100}
+	for {
+		page, resp, err := df.client.Organizations.ListHooks(ctx, organization, opt)
+		if err != nil {
+			return nil, err
+		}
+		for _, hook := range page {
+			config := hook.GetConfig()
+			address, err := url.Parse(config.GetURL())
+			if err != nil {
+				return nil, fmt.Errorf("webhook %d has an address that cannot be parsed", hook.GetID()) // the error would repeat the address
+			}
+			webhooks = append(webhooks, OrgWebhook{
+				ID:          hook.GetID(),
+				URL:         address.Scheme + "://" + address.Host,
+				Active:      hook.GetActive(),
+				InsecureSSL: config.GetInsecureSSL(),
+			})
+		}
+		if resp.NextPage == 0 {
+			return webhooks, nil
+		}
+		opt.Page = resp.NextPage
+	}
 }
 
 func (df DataFetcher) fetchSSO(ctx context.Context, organization string) (*OrgSSO, error) {

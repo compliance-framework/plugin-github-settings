@@ -25,7 +25,7 @@ func TestDataFetcher_FetchData(t *testing.T) {
 			client: client,
 		}
 
-		org, _, err := fetcher.FetchData(ctx, "compliance-framework", false)
+		org, _, err := fetcher.FetchData(ctx, "compliance-framework", CollectOptions{})
 		if err != nil {
 			t.Error(err)
 		}

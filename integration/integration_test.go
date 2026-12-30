@@ -4,6 +4,7 @@ package integration
 
 import (
 	"fmt"
+	"net/url"
 	"os"
 	"slices"
 	"strconv"
@@ -41,6 +42,7 @@ func start(t *testing.T, scenario string) *kittest.Env {
 func withToken(env *kittest.Env, token string) map[string]string {
 	return map[string]string{
 		"base_url": env.URL, "organization": plugintest.Organization, "token": token, "collect_ip_allow_list": "true",
+		"collect_webhooks": "true",
 	}
 }
 
@@ -53,7 +55,11 @@ func names(t *testing.T, list any, field string) []string {
 	}
 	out := []string{}
 	for _, item := range items {
-		out = append(out, fmt.Sprint(item.(map[string]any)[field]))
+		value := item.(map[string]any)[field]
+		if id, ok := value.(float64); ok {
+			value = strconv.FormatFloat(id, 'f', -1, 64) // JSON's number, which %v would write as 1.1e+09
+		}
+		out = append(out, fmt.Sprint(value))
 	}
 	slices.Sort(out)
 	return out
@@ -106,6 +112,13 @@ func TestEverythingIsCollected(t *testing.T) {
 			equal(t, "members", names(t, got.Input["members"], "login"), held(env, "member", "login", isOwner))
 			equal(t, "teams", names(t, got.Input["teams"], "slug"), held(env, "team", "slug", nil))
 			equal(t, "ip_allow_list", names(t, got.Input["ip_allow_list"], "allow_list_value"), held(env, "allowed", "allowListValue", nil))
+
+			equal(t, "webhooks", names(t, got.Input["webhooks"], "id"), held(env, "webhook", "id", nil))
+			for _, address := range names(t, got.Input["webhooks"], "url") {
+				if u, err := url.Parse(address); err != nil || u.Host == "" || u.Path != "" || u.RawQuery != "" {
+					t.Errorf("the address %q is more than a scheme and a host", address)
+				}
+			}
 
 			configs := got.Input["default_security_configs"].([]any)
 			if len(configs) != 1 {
@@ -167,6 +180,8 @@ func TestWhatCannotBeRead(t *testing.T) {
 			present: []string{"settings", "members", "sso", "ip_allow_list", "default_security_configs"}, err: "failed to fetch teams"},
 		{scenario: "members-fail", empty: []string{"members"},
 			present: []string{"settings", "teams", "sso", "ip_allow_list", "default_security_configs"}, err: "failed to fetch admin members"},
+		{scenario: "webhooks-page-2-fails", absent: []string{"webhooks"},
+			present: []string{"settings", "teams", "members", "sso", "ip_allow_list", "default_security_configs"}, err: "failed to fetch webhooks"},
 		{scenario: "graphql-error", null: []string{"sso", "ip_allow_list"},
 			present: []string{"settings", "teams", "members", "default_security_configs"}, err: "failed to fetch SSO configuration"},
 	} {

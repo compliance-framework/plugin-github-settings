@@ -19,6 +19,7 @@
     { "id": "team_based_access", "package": "compliance_framework.team_based_access", "subject": "organization", "violations": ["no_teams_configured"] },
     { "id": "web_commit_signoff", "package": "compliance_framework.web_commit_signoff", "subject": "organization", "violations": ["web_commit_signoff_not_required"] },
     { "id": "teams_privacy_closed", "package": "compliance_framework.teams_privacy_closed", "subject": "organization", "violations": ["team_not_closed"] },
-    { "id": "teams_security_found", "package": "compliance_framework.teams_security_found", "subject": "organization", "violations": ["no_security_team"] }
+    { "id": "teams_security_found", "package": "compliance_framework.teams_security_found", "subject": "organization", "violations": ["no_security_team"] },
+    { "id": "webhooks_tls", "package": "compliance_framework.webhooks_tls", "subject": "organization", "violations": ["webhook_without_verified_tls"] }
   ]
 }
