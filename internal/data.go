@@ -108,7 +108,10 @@ func (df DataFetcher) FetchData(ctx context.Context, organization string, collec
 		return nil, nil, err
 	}
 
-	var accumulatedErrors error
+	accumulatedErrors := missingSettings(org)
+	if accumulatedErrors != nil {
+		df.logger.Warn("GitHub left settings out of the organization", "org", organization, "error", accumulatedErrors)
+	}
 	allTeams := make([]*github.Team, 0)
 	paginationOpt := &github.ListOptions{PerPage: 100}
 
@@ -186,6 +189,32 @@ func (df DataFetcher) FetchData(ctx context.Context, organization string, collec
 
 		DefaultSecurityConfigs: defaultSecurityConfigs,
 	}, steps, accumulatedErrors
+}
+
+// missingSettings returns an error that names the settings that policies read and that GitHub left out. To a credential
+// that is not an organization owner's, GitHub answers 200 without them. Policies skip on a missing setting, so without
+// this error nothing would tell that it was not evaluated.
+func missingSettings(org *github.Organization) error {
+	var missing []string
+	for _, setting := range []struct {
+		name string
+		sent bool
+	}{
+		{"default_repository_permission", org.DefaultRepoPermission != nil},
+		{"members_can_create_repositories", org.MembersCanCreateRepos != nil},
+		{"two_factor_requirement_enabled", org.TwoFactorRequirementEnabled != nil},
+		{"web_commit_signoff_required", org.WebCommitSignoffRequired != nil},
+	} {
+		if !setting.sent {
+			missing = append(missing, setting.name)
+		}
+	}
+	if len(missing) == 0 {
+		return nil
+	}
+	return fmt.Errorf("failed to read organization settings: GitHub left out %s, which it shows only to an organization owner. "+
+		"Use a GitHub App installed on the organization with the read-only Administration and Members organization permissions, "+
+		"or a Classic Personal Access Token with the read:org scope that belongs to an organization owner", strings.Join(missing, ", "))
 }
 
 // verifyOwners returns an error unless admins, the complete role=admin member list, holds only owners. To a
