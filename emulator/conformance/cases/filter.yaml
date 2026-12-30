@@ -1,0 +1,6 @@
+apiVersion: harness.ccf.dev/v1alpha1
+kind: ConformanceCases
+operations:
+  orgs/list-members:
+    params: { org: example-org, role: admin, filter: 2fa_disabled }
+    expect: { resource: member, parent: example-org, empty: true }

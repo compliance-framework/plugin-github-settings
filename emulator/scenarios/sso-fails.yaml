@@ -1,0 +1,12 @@
+apiVersion: harness.ccf.dev/v1alpha1
+kind: Scenario
+metadata:
+  name: sso-fails
+  description: The first GraphQL call fails, which is the one for SSO
+extends: baseline
+state: {}
+faults:
+- kind: server-error
+  op: Query.organization
+  times: 1
+  status: 503

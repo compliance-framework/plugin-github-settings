@@ -1,0 +1,129 @@
+apiVersion: harness.ccf.dev/v1alpha1
+kind: Scenario
+metadata:
+  name: edges
+  description: 'Compliant by the other ways: none, five owners, two configurations, one active address, a description'
+extends: baseline
+state:
+  organization:
+  - key: example-org
+    merge:
+      default_repository_permission: none
+  member:
+  - parent: example-org
+    repeat: 2
+    object:
+      login: extra-owner-{{n}}
+      role: admin
+      id:
+        $id: extra-owner-{{n}}
+      node_id:
+        $id: extra-owner-{{n}}
+      gravatar_id: ''
+      type: User
+      site_admin: false
+      avatar_url: https://avatars.githubusercontent.com/u/2
+      html_url: https://github.com/example-user
+      url: https://api.github.com/users/example-user
+      followers_url: https://api.github.com/users/example-user/followers
+      following_url: https://api.github.com/users/example-user/following{/other_user}
+      gists_url: https://api.github.com/users/example-user/gists{/gist_id}
+      starred_url: https://api.github.com/users/example-user/starred{/owner}{/repo}
+      subscriptions_url: https://api.github.com/users/example-user/subscriptions
+      organizations_url: https://api.github.com/users/example-user/orgs
+      repos_url: https://api.github.com/users/example-user/repos
+      events_url: https://api.github.com/users/example-user/events{/privacy}
+      received_events_url: https://api.github.com/users/example-user/received_events
+  team:
+  - key: example-org/security
+    remove: true
+  - key: example-org/developers-1
+    remove: true
+  - key: example-org/developers-2
+    remove: true
+  - parent: example-org
+    repeat: 1
+    object:
+      slug: platform
+      name: Platform
+      id:
+        $id: platform
+      node_id:
+        $id: platform
+      description: Application SECURITY and more
+      privacy: closed
+      notification_setting: notifications_enabled
+      permission: pull
+      type: organization
+      organization_id:
+        $id: organization:example-org
+      parent: null
+      url: https://api.github.com/orgs/example-org/teams/platform
+      html_url: https://github.com/orgs/example-org/teams/platform
+      members_url: https://api.github.com/orgs/example-org/teams/platform/members{/member}
+      repositories_url: https://api.github.com/orgs/example-org/teams/platform/repos
+  - parent: example-org
+    repeat: 1
+    object:
+      slug: quiet
+      name: Quiet
+      id:
+        $id: quiet
+      node_id:
+        $id: quiet
+      description: null
+      privacy: closed
+      notification_setting: notifications_enabled
+      permission: pull
+      type: organization
+      organization_id:
+        $id: organization:example-org
+      parent: null
+      url: https://api.github.com/orgs/example-org/teams/quiet
+      html_url: https://github.com/orgs/example-org/teams/quiet
+      members_url: https://api.github.com/orgs/example-org/teams/quiet/members{/member}
+      repositories_url: https://api.github.com/orgs/example-org/teams/quiet/repos
+  security_config:
+  - key: example-org/Secure by default
+    remove: true
+  - parent: example-org
+    object:
+      default_for: public
+      id:
+        $id: Public
+      name: Public
+      target_type: organization
+      description: For every new repository
+      dependabot_alerts: enabled
+      secret_scanning: enabled
+      url: https://api.github.com/orgs/example-org/code-security/configurations/1
+      html_url: https://github.com/organizations/example-org/settings/security_products/configurations/edit/1
+      created_at: '2025-01-15T12:00:00Z'
+      updated_at: '2025-01-15T12:00:00Z'
+  - parent: example-org
+    object:
+      default_for: private_and_internal
+      id:
+        $id: Private
+      name: Private
+      target_type: organization
+      description: For every new repository
+      dependabot_alerts: enabled
+      secret_scanning: enabled
+      url: https://api.github.com/orgs/example-org/code-security/configurations/1
+      html_url: https://github.com/organizations/example-org/settings/security_products/configurations/edit/1
+      created_at: '2025-01-15T12:00:00Z'
+      updated_at: '2025-01-15T12:00:00Z'
+  allowed:
+  - key: example-org/192.0.2.2/32
+    remove: true
+  - parent: example-org
+    repeat: 1
+    object:
+      id:
+        $id: example-org/198.51.100.0/24
+      allowListValue: 198.51.100.0/24
+      name: Old
+      isActive: false
+      createdAt: '2025-01-15T12:00:00Z'
+      updatedAt: '2025-01-15T12:00:00Z'

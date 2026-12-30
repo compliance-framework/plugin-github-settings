@@ -1,0 +1,11 @@
+apiVersion: harness.ccf.dev/v1alpha1
+kind: Scenario
+metadata:
+  name: no-members
+  description: The credential may not read teams, and sees only the public members
+extends: baseline
+auth:
+- token: limited
+  permissions:
+    members: none
+state: {}

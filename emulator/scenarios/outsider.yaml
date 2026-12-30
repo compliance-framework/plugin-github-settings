@@ -1,0 +1,37 @@
+apiVersion: harness.ccf.dev/v1alpha1
+kind: Scenario
+metadata:
+  name: outsider
+  description: The credential belongs to nobody in the organization, which has six owners and shows one ordinary member
+extends: baseline
+auth:
+- token: limited
+  permissions:
+    administration: none
+    members: none
+state:
+  member:
+  - parent: example-org
+    repeat: 3
+    object:
+      login: extra-owner-{{n}}
+      role: admin
+      id:
+        $id: extra-owner-{{n}}
+      node_id:
+        $id: extra-owner-{{n}}
+      gravatar_id: ''
+      type: User
+      site_admin: false
+      avatar_url: https://avatars.githubusercontent.com/u/2
+      html_url: https://github.com/example-user
+      url: https://api.github.com/users/example-user
+      followers_url: https://api.github.com/users/example-user/followers
+      following_url: https://api.github.com/users/example-user/following{/other_user}
+      gists_url: https://api.github.com/users/example-user/gists{/gist_id}
+      starred_url: https://api.github.com/users/example-user/starred{/owner}{/repo}
+      subscriptions_url: https://api.github.com/users/example-user/subscriptions
+      organizations_url: https://api.github.com/users/example-user/orgs
+      repos_url: https://api.github.com/users/example-user/repos
+      events_url: https://api.github.com/users/example-user/events{/privacy}
+      received_events_url: https://api.github.com/users/example-user/received_events

@@ -1,0 +1,27 @@
+apiVersion: harness.ccf.dev/v1alpha1
+kind: ConformanceCases
+operations:
+  orgs/get:
+    params: { org: example-org }
+    expect: { resource: organization, key: example-org }
+    notFound: { org: no-such-org }
+  orgs/list-members:
+    params: { org: example-org, role: admin }
+    expect: { resource: member, parent: example-org, where: { role: admin } }
+    notFound: { org: no-such-org }
+    paginate: { pageSize: 2, repeat: 5, resource: member }
+  teams/list:
+    params: { org: example-org }
+    expect: { resource: team, parent: example-org }
+    notFound: { org: no-such-org }
+    paginate: { pageSize: 2, repeat: 5, resource: team }
+    unchecked: { team_type: go-github has no option for it }
+  code-security/get-default-configurations:
+    params: { org: example-org }
+    expect: { resource: security_config, at: /0/configuration, key: example-org/Secure by default, fields: { 0.default_for_new_repos: all } }
+    notFound: { org: no-such-org }
+  Query.organization:
+    params: { login: example-org, Organization.ipAllowListEntries.first: 100 }
+    expect: { resource: allowed, parent: example-org }
+    notFound: { login: no-such-org }
+    paginate: { pageSize: 2, repeat: 5, resource: allowed }

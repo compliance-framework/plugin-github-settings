@@ -1,0 +1,51 @@
+apiVersion: harness.ccf.dev/v1alpha1
+kind: Scenario
+metadata:
+  name: nothing
+  description: Admin by default, no owner, no address, no configuration, public repositories only, one secret team, no security team
+extends: baseline
+state:
+  organization:
+  - key: example-org
+    merge:
+      default_repository_permission: admin
+      public_repos: 1
+  member:
+  - key: example-org/owner-1
+    remove: true
+  - key: example-org/owner-2
+    remove: true
+  - key: example-org/owner-3
+    remove: true
+  team:
+  - key: example-org/security
+    remove: true
+  - parent: example-org
+    repeat: 1
+    object:
+      slug: shadow
+      name: Shadow
+      id:
+        $id: shadow
+      node_id:
+        $id: shadow
+      description: Hidden
+      privacy: secret
+      notification_setting: notifications_enabled
+      permission: pull
+      type: organization
+      organization_id:
+        $id: organization:example-org
+      parent: null
+      url: https://api.github.com/orgs/example-org/teams/shadow
+      html_url: https://github.com/orgs/example-org/teams/shadow
+      members_url: https://api.github.com/orgs/example-org/teams/shadow/members{/member}
+      repositories_url: https://api.github.com/orgs/example-org/teams/shadow/repos
+  security_config:
+  - key: example-org/Secure by default
+    remove: true
+  allowed:
+  - key: example-org/192.0.2.1/32
+    remove: true
+  - key: example-org/192.0.2.2/32
+    remove: true

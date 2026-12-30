@@ -1,0 +1,37 @@
+apiVersion: harness.ccf.dev/v1alpha1
+kind: Scenario
+metadata:
+  name: owners-5
+  description: The organization has five owners, the most that the policy allows
+extends: baseline
+state:
+  member:
+  - parent: example-org
+    repeat: 2
+    object:
+      login: extra-{{n}}
+      role: admin
+      id:
+        $id: extra-{{n}}
+      node_id:
+        $id: extra-{{n}}
+      gravatar_id: ''
+      type: User
+      site_admin: false
+      avatar_url: https://avatars.githubusercontent.com/u/2
+      html_url: https://github.com/extra-{{n}}
+      url: https://api.github.com/users/extra-{{n}}
+      followers_url: https://api.github.com/users/extra-{{n}}/followers
+      subscriptions_url: https://api.github.com/users/extra-{{n}}/subscriptions
+      received_events_url: https://api.github.com/users/extra-{{n}}/received_events
+      organizations_url: https://api.github.com/users/extra-{{n}}/orgs
+      repos_url: https://api.github.com/users/extra-{{n}}/repos
+      following_url: https://api.github.com/users/extra-{{n}}/following{/other_user}
+      gists_url: https://api.github.com/users/extra-{{n}}/gists{/gist_id}
+      starred_url: https://api.github.com/users/extra-{{n}}/starred{/owner}{/repo}
+      events_url: https://api.github.com/users/extra-{{n}}/events{/privacy}
+check:
+  id: owner_count
+  outcome: pass
+  subject:
+    organization: example-org

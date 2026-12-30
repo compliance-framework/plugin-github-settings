@@ -1,0 +1,28 @@
+apiVersion: harness.ccf.dev/v1alpha1
+kind: Scenario
+metadata:
+  name: privacy-missing
+  description: A team without its visibility, which the specification allows
+extends: baseline
+state:
+  team:
+  - parent: example-org
+    repeat: 1
+    object:
+      slug: odd
+      name: Odd
+      id:
+        $id: odd
+      node_id:
+        $id: odd
+      description: No visibility
+      notification_setting: notifications_enabled
+      permission: pull
+      type: organization
+      organization_id:
+        $id: organization:example-org
+      parent: null
+      url: https://api.github.com/orgs/example-org/teams/odd
+      html_url: https://github.com/orgs/example-org/teams/odd
+      members_url: https://api.github.com/orgs/example-org/teams/odd/members{/member}
+      repositories_url: https://api.github.com/orgs/example-org/teams/odd/repos

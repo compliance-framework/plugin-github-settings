@@ -1,0 +1,10 @@
+apiVersion: harness.ccf.dev/v1alpha1
+kind: Scenario
+metadata:
+  name: disconnect
+  description: The connection ends at the teams
+extends: baseline
+state: {}
+faults:
+- kind: disconnect
+  op: teams/list

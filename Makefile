@@ -36,3 +36,11 @@ clean: # Cleanup build artifacts
 build: clean ## Build the policy bundle
 	@mkdir -p dist/
 	@opa build -b examples -o dist/bundle.tar.gz
+
+.PHONY: emulator-run
+emulator-run: ## Start the emulator
+	go -C emulator run ./cmd
+
+.PHONY: emulator-conformance
+emulator-conformance: ## Check the emulator against the vendor's specifications
+	go -C emulator tool harness conformance run --dir .

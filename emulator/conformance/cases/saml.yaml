@@ -1,0 +1,6 @@
+apiVersion: harness.ccf.dev/v1alpha1
+kind: ConformanceCases
+operations:
+  Query.organization:
+    params: { login: example-org, Organization.ipAllowListEntries.first: 100 }
+    expect: { resource: identity_provider, key: "example-org/https://idp.example.com", at: /samlIdentityProvider }

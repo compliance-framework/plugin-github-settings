@@ -1,0 +1,256 @@
+apiVersion: harness.ccf.dev/v1alpha1
+kind: Scenario
+metadata: { name: baseline, description: "An organization that every policy should pass" }
+clock: "2026-01-15T12:00:00Z"
+state:
+  organization:
+    - object: &org
+        login: example-org
+        id: { $id: example-org }
+        node_id: { $id: example-org }
+        type: Organization
+        name: Example
+        description: An organization that does not exist
+        url: https://api.github.com/orgs/example-org
+        repos_url: https://api.github.com/orgs/example-org/repos
+        events_url: https://api.github.com/orgs/example-org/events
+        hooks_url: https://api.github.com/orgs/example-org/hooks
+        issues_url: https://api.github.com/orgs/example-org/issues
+        members_url: "https://api.github.com/orgs/example-org/members{/member}"
+        public_members_url: "https://api.github.com/orgs/example-org/public_members{/member}"
+        avatar_url: https://avatars.githubusercontent.com/u/1
+        html_url: https://github.com/example-org
+        has_organization_projects: true
+        has_repository_projects: true
+        public_repos: 0
+        public_gists: 0
+        followers: 0
+        following: 0
+        default_repository_permission: read
+        members_can_create_repositories: false
+        two_factor_requirement_enabled: true
+        web_commit_signoff_required: true
+        created_at: "2020-01-15T12:00:00Z"
+        updated_at: "2026-01-15T12:00:00Z"
+        archived_at: null
+    # another organization, whose values differ, so that the suite sees a handler that makes them up
+    - object:
+        archived_at: null
+        avatar_url: https://avatars.githubusercontent.com/u/1
+        created_at: '2020-01-15T12:00:00Z'
+        default_repository_permission: read
+        description: An organization that does not exist
+        events_url: https://api.github.com/orgs/other-org/events
+        followers: 0
+        following: 0
+        has_organization_projects: true
+        has_repository_projects: true
+        hooks_url: https://api.github.com/orgs/other-org/hooks
+        html_url: https://github.com/other-org
+        id:
+          $id: other-org
+        issues_url: https://api.github.com/orgs/other-org/issues
+        login: other-org
+        members_can_create_repositories: false
+        members_url: https://api.github.com/orgs/other-org/members{/member}
+        name: Other
+        node_id:
+          $id: other-org
+        public_gists: 0
+        public_members_url: https://api.github.com/orgs/other-org/public_members{/member}
+        public_repos: 0
+        repos_url: https://api.github.com/orgs/other-org/repos
+        two_factor_requirement_enabled: true
+        type: Organization
+        updated_at: '2026-01-15T12:00:00Z'
+        url: https://api.github.com/orgs/other-org
+        web_commit_signoff_required: true
+  member:
+    - parent: example-org
+      repeat: 3
+      object:
+        login: "owner-{{n}}"
+        role: admin
+        public: false
+        id: { $id: "owner-{{n}}" }
+        node_id: { $id: "owner-{{n}}" }
+        gravatar_id: ""
+        type: User
+        site_admin: false
+        avatar_url: https://avatars.githubusercontent.com/u/2
+        html_url: https://github.com/example-user
+        url: https://api.github.com/users/example-user
+        followers_url: https://api.github.com/users/example-user/followers
+        following_url: "https://api.github.com/users/example-user/following{/other_user}"
+        gists_url: "https://api.github.com/users/example-user/gists{/gist_id}"
+        starred_url: "https://api.github.com/users/example-user/starred{/owner}{/repo}"
+        subscriptions_url: https://api.github.com/users/example-user/subscriptions
+        organizations_url: https://api.github.com/users/example-user/orgs
+        repos_url: https://api.github.com/users/example-user/repos
+        events_url: "https://api.github.com/users/example-user/events{/privacy}"
+        received_events_url: https://api.github.com/users/example-user/received_events
+    - parent: example-org
+      object:
+        login: member-1
+        role: member
+        public: true
+        id: { $id: member-1 }
+        node_id: { $id: member-1 }
+        gravatar_id: ""
+        type: User
+        site_admin: false
+        avatar_url: https://avatars.githubusercontent.com/u/2
+        html_url: https://github.com/example-user
+        url: https://api.github.com/users/example-user
+        followers_url: https://api.github.com/users/example-user/followers
+        following_url: "https://api.github.com/users/example-user/following{/other_user}"
+        gists_url: "https://api.github.com/users/example-user/gists{/gist_id}"
+        starred_url: "https://api.github.com/users/example-user/starred{/owner}{/repo}"
+        subscriptions_url: https://api.github.com/users/example-user/subscriptions
+        organizations_url: https://api.github.com/users/example-user/orgs
+        repos_url: https://api.github.com/users/example-user/repos
+        events_url: "https://api.github.com/users/example-user/events{/privacy}"
+        received_events_url: https://api.github.com/users/example-user/received_events
+  team:
+    - parent: example-org
+      object: &security
+        slug: security
+        name: Security
+        id: { $id: security }
+        node_id: { $id: security }
+        description: Handles incidents
+        privacy: closed
+        notification_setting: notifications_enabled
+        permission: pull
+        type: organization
+        organization_id: { $id: "organization:example-org" }
+        parent: null
+        url: https://api.github.com/orgs/example-org/teams/security
+        html_url: https://github.com/orgs/example-org/teams/security
+        members_url: "https://api.github.com/orgs/example-org/teams/security/members{/member}"
+        repositories_url: https://api.github.com/orgs/example-org/teams/security/repos
+    - parent: example-org
+      repeat: 2
+      object:
+        slug: "developers-{{n}}"
+        name: "Developers {{n}}"
+        id: { $id: "developers-{{n}}" }
+        node_id: { $id: "developers-{{n}}" }
+        description: Builds things
+        privacy: closed
+        notification_setting: notifications_enabled
+        permission: pull
+        type: organization
+        organization_id: { $id: "organization:example-org" }
+        parent: null
+        url: https://api.github.com/orgs/example-org/teams/developers-{{n}}
+        html_url: "https://github.com/orgs/example-org/teams/developers-{{n}}"
+        members_url: "https://api.github.com/orgs/example-org/teams/developers-{{n}}/members{/member}"
+        repositories_url: "https://api.github.com/orgs/example-org/teams/developers-{{n}}/repos"
+    # another organization, whose values differ, so that the suite sees a handler that makes them up
+    - parent: other-org
+      object:
+        description: Handles incidents
+        html_url: https://github.com/orgs/other-org/teams/hidden
+        id:
+          $id: hidden
+        members_url: https://api.github.com/orgs/other-org/teams/hidden/members{/member}
+        name: Hidden
+        node_id:
+          $id: hidden
+        notification_setting: notifications_enabled
+        organization_id:
+          $id: organization:other-org
+        parent: null
+        permission: pull
+        privacy: secret
+        repositories_url: https://api.github.com/orgs/other-org/teams/hidden/repos
+        slug: hidden
+        type: organization
+        url: https://api.github.com/orgs/other-org/teams/hidden
+  security_config:
+    - parent: example-org
+      object:
+        default_for: all
+        id: { $id: secure-by-default }
+        name: Secure by default
+        target_type: organization
+        description: For every new repository
+        dependabot_alerts: enabled
+        secret_scanning: enabled
+        url: https://api.github.com/orgs/example-org/code-security/configurations/1
+        html_url: https://github.com/organizations/example-org/settings/security_products/configurations/edit/1
+        created_at: "2025-01-15T12:00:00Z"
+        updated_at: "2025-01-15T12:00:00Z"
+    - parent: example-org
+      object:
+        default_for: ""
+        id: { $id: not-a-default }
+        name: Not a default
+        target_type: organization
+        description: Applied by hand
+        dependabot_alerts: disabled
+        secret_scanning: disabled
+        url: https://api.github.com/orgs/example-org/code-security/configurations/2
+        html_url: https://github.com/organizations/example-org/settings/security_products/configurations/edit/2
+        created_at: "2025-01-15T12:00:00Z"
+        updated_at: "2025-01-15T12:00:00Z"
+    # another organization, whose values differ, so that the suite sees a handler that makes them up
+    - parent: other-org
+      object:
+        created_at: '2025-01-15T12:00:00Z'
+        default_for: ''
+        dependabot_alerts: disabled
+        description: For every new repository
+        html_url: https://github.com/organizations/other-org/settings/security_products/configurations/edit/1
+        id:
+          $id: By hand
+        name: By hand
+        secret_scanning: disabled
+        target_type: organization
+        updated_at: '2025-01-15T12:00:00Z'
+        url: https://api.github.com/orgs/other-org/code-security/configurations/1
+    - parent: other-org
+      object:
+        created_at: '2025-01-15T12:00:00Z'
+        default_for: public
+        dependabot_alerts: not_set
+        description: For every new repository
+        html_url: https://github.com/organizations/other-org/settings/security_products/configurations/edit/1
+        id:
+          $id: Chosen
+        name: Chosen
+        secret_scanning: not_set
+        target_type: organization
+        updated_at: '2025-01-15T12:00:00Z'
+        url: https://api.github.com/orgs/other-org/code-security/configurations/1
+  allowed:
+    # two, so that the list can have a second page
+    - parent: example-org
+      repeat: 2
+      object:
+        id: { $id: "example-org/192.0.2.{{n}}/32" }
+        allowListValue: "192.0.2.{{n}}/32"
+        name: "Office {{n}}"
+        isActive: true
+        createdAt: "2025-01-15T12:00:00Z"
+        updatedAt: "2025-01-15T12:00:00Z"
+    # another organization, whose values differ, so that the suite sees a handler that makes them up
+    - parent: other-org
+      object:
+        allowListValue: 203.0.113.0/24
+        createdAt: '2025-01-15T12:00:00Z'
+        id:
+          $id: other-org/203.0.113.0/24
+        isActive: false
+        name: Closed office
+        updatedAt: '2025-01-15T12:00:00Z'
+  identity_provider:
+    - parent: example-org
+      object:
+        id: { $id: "example-org/https://idp.example.com" }
+        issuer: https://idp.example.com
+        ssoUrl: https://idp.example.com/sso
+        digestMethod: http://www.w3.org/2001/04/xmlenc#sha256
+        signatureMethod: http://www.w3.org/2001/04/xmldsig-more#rsa-sha256
+        idpCertificate: made-up

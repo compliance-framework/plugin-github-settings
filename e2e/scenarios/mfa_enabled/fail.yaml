@@ -1,0 +1,16 @@
+apiVersion: harness.ccf.dev/v1alpha1
+kind: Scenario
+metadata:
+  name: mfa-off
+  description: The organization does not require two-factor authentication
+extends: baseline
+state:
+  organization:
+  - key: example-org
+    merge:
+      two_factor_requirement_enabled: false
+check:
+  id: mfa_enabled
+  outcome: fail
+  subject:
+    organization: example-org
