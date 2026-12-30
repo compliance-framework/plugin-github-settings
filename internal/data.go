@@ -302,12 +302,7 @@ func (df DataFetcher) fetchWebhooks(ctx context.Context, organization string) ([
 	webhooks := make([]OrgWebhook, 0)
 	opt := &github.ListOptions{PerPage: 100}
 	for {
-		req, err := df.client.NewRequest(ctx, http.MethodGet, fmt.Sprintf("orgs/%s/webhooks?per_page=%d&page=%d", organization, opt.PerPage, max(opt.Page, 1)), nil)
-		if err != nil {
-			return nil, err
-		}
-		var page []*github.Hook
-		resp, err := df.client.Do(req, &page)
+		page, resp, err := df.client.Organizations.ListHooks(ctx, organization, opt)
 		if err != nil {
 			return nil, err
 		}

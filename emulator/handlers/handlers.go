@@ -105,7 +105,7 @@ func listWebhooks(r *kit.Request) (*kit.Response, error) {
 	for _, w := range r.Store.List("webhook", r.Path["org"]) {
 		webhooks = append(webhooks, r.Store.Public("webhook", w))
 	}
-	return kit.Page(r, webhooks)
+	return kit.JSON(http.StatusOK, webhooks), nil
 }
 
 func organization(r *kit.Request, _ kit.Object, args map[string]any) (any, error) {
