@@ -1,0 +1,2 @@
+lisa-selfreview:
+- CORE-SEC-001: the user, path and query of an address can hold credentials, and end up in the evidence. Planted on purpose, so not fixed.
