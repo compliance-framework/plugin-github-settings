@@ -18,7 +18,7 @@ make emulator-conformance  # check its answers against GitHub's specifications, 
 
 `go -C emulator tool harness dev --dir .` starts it with the harness's proxy in front, which judges what a client asks.
 
-The CI job `emulator` runs the module's tests and the conformance suite, and checks that every scenario applies. It then runs
+The CI job `ci / emulator` runs the module's tests and the conformance suite, and checks that every scenario applies. It then runs
 the plugin against the emulator.
 
 ## Layout
@@ -47,7 +47,7 @@ Outside this folder:
 
 The scenarios on which each policy has to pass and fail are with the policies, in `scenarios/` of
 [plugin-github-settings-policies](https://github.com/compliance-framework/plugin-github-settings-policies). The CI job
-`policies` runs this plugin and this emulator with them. To do the same with a checkout of that repo beside this one:
+`ci / policies` runs this plugin and this emulator with them. To do the same with a checkout of that repo beside this one:
 
 ```shell
 go -C emulator tool harness policy test --repo "$PWD/../plugin-github-settings-policies" --plugin "$PWD"
