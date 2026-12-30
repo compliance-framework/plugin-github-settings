@@ -113,8 +113,8 @@ func TestEverythingIsCollected(t *testing.T) {
 			equal(t, "teams", names(t, got.Input["teams"], "slug"), held(env, "team", "slug", nil))
 			equal(t, "ip_allow_list", names(t, got.Input["ip_allow_list"], "allow_list_value"), held(env, "allowed", "allowListValue", nil))
 
-			equal(t, "webhooks", names(t, got.Input["webhooks"], "id"), held(env, "webhook", "id", nil))
-			for _, address := range names(t, got.Input["webhooks"], "url") {
+			equal(t, "webhooks", names(t, got.Input["hooks"], "id"), held(env, "webhook", "id", nil))
+			for _, address := range names(t, got.Input["hooks"], "url") {
 				if u, err := url.Parse(address); err != nil || u.Host == "" || u.Path != "" || u.RawQuery != "" {
 					t.Errorf("the address %q is more than a scheme and a host", address)
 				}
@@ -180,7 +180,7 @@ func TestWhatCannotBeRead(t *testing.T) {
 			present: []string{"settings", "members", "sso", "ip_allow_list", "default_security_configs"}, err: "failed to fetch teams"},
 		{scenario: "members-fail", empty: []string{"members"},
 			present: []string{"settings", "teams", "sso", "ip_allow_list", "default_security_configs"}, err: "failed to fetch admin members"},
-		{scenario: "webhooks-page-2-fails", absent: []string{"webhooks"},
+		{scenario: "webhooks-page-2-fails", absent: []string{"hooks"},
 			present: []string{"settings", "teams", "members", "sso", "ip_allow_list", "default_security_configs"}, err: "failed to fetch webhooks"},
 		{scenario: "graphql-error", null: []string{"sso", "ip_allow_list"},
 			present: []string{"settings", "teams", "members", "default_security_configs"}, err: "failed to fetch SSO configuration"},

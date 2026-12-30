@@ -59,7 +59,7 @@ type GithubData struct {
 	DefaultSecurityConfigs []*github.CodeSecurityConfigurationWithDefaultForNewRepos `json:"default_security_configs,omitzero"`
 
 	// Webhooks is left out when it was not collected, so that policies don't take that for an organization without any.
-	Webhooks []OrgWebhook `json:"webhooks,omitzero"`
+	Webhooks []OrgWebhook `json:"hooks,omitzero"`
 }
 
 type DataFetcher struct {
@@ -274,9 +274,6 @@ func (df DataFetcher) fetchWebhooks(ctx context.Context, organization string) ([
 	opt := &github.ListOptions{PerPage: 100}
 	for {
 		page, resp, err := df.client.Organizations.ListHooks(ctx, organization, opt)
-		if resp != nil && resp.StatusCode == http.StatusNotFound {
-			return webhooks, nil // the organization has no webhooks
-		}
 		if err != nil {
 			return nil, err
 		}
