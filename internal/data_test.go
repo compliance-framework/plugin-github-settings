@@ -678,3 +678,18 @@ func TestFetchIPAllowListErrorsWithoutEndCursor(t *testing.T) {
 		t.Fatal("fetchIPAllowList should error when a next page has no end cursor")
 	}
 }
+
+func TestGraphQLPath(t *testing.T) {
+	for restURL, want := range map[string]string{
+		"https://api.github.com/":                  "/graphql",
+		"https://github.example.com/api/v3/":       "/api/graphql",
+		"https://proxy.example.com/github/api/v3/": "/github/api/graphql",
+		"https://api.octocorp.ghe.com/":            "/graphql",
+		"http://127.0.0.1:18090/":                  "/graphql",
+	} {
+		got, err := graphQLPath(restURL)
+		if err != nil || got != want {
+			t.Errorf("graphQLPath(%q) = %q, %v, want %q", restURL, got, err, want)
+		}
+	}
+}

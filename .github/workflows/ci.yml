@@ -35,11 +35,15 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: emulator/go.mod
-          cache-dependency-path: emulator/go.sum
+          cache-dependency-path: |
+            go.sum
+            emulator/go.sum
+            integration/go.sum
       - name: go mod tidy
         run: |
           go -C emulator mod tidy
-          git diff --exit-code -- emulator/go.mod emulator/go.sum
+          go -C integration mod tidy
+          git diff --exit-code -- emulator/go.mod emulator/go.sum integration/go.mod integration/go.sum
       - name: Check the contract files
         run: |
           go -C emulator tool harness spec verify --dir .
@@ -53,12 +57,71 @@ jobs:
       - name: Check that the scenarios apply
         working-directory: emulator
         run: go tool harness scenario check --contract . scenarios/*.yaml ../e2e/scenarios/*/*.yaml
+      - name: Test the plugin against the emulator
+        run: |
+          go -C integration vet ./...
+          # The tests build the plugin themselves, so a cached result does not know of a change to it.
+          go -C integration test -count=1 ./...
+      - name: Check that the plugin reads all that it should
+        run: e2e/check.sh collect "$RUNNER_TEMP/collect"
       - name: Upload the reports
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: conformance
-          path: ${{ runner.temp }}/conformance
+          name: emulator
+          path: |
+            ${{ runner.temp }}/conformance
+            ${{ runner.temp }}/collect
+          retention-days: 14
+          if-no-files-found: ignore
+
+  # The plugin and the emulator of this commit with the policies on the default branch of their repo: a change here that no
+  # longer gives a policy what it reads fails.
+  policies:
+    name: policies
+    if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.state == 'closed') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: compliance-framework/plugin-github-settings-policies
+          path: .policies
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: |
+            go.sum
+            emulator/go.sum
+      - name: Get the agent and the harness
+        # The agent at the version of its library in go.mod, and the harness at the one in emulator/go.mod. go install cannot
+        # build harness-policy, and both programs have to be of one release.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir "$RUNNER_TEMP/bin" "$RUNNER_TEMP/harness"
+          agent="$(go list -m -f '{{.Version}}' github.com/compliance-framework/agent)"
+          GOBIN="$RUNNER_TEMP/bin" go install "github.com/compliance-framework/agent@$agent"
+          harness="$(go -C emulator list -m -f '{{.Version}}' github.com/compliance-framework/ccf-plugin-harness)"
+          cd "$RUNNER_TEMP/harness"
+          gh release download "$harness" --repo compliance-framework/ccf-plugin-harness \
+            --pattern '*_linux_amd64.tar.gz' --pattern '*_checksums.txt'
+          sha256sum --check --strict --ignore-missing ./*_checksums.txt
+          tar -xzf ./*_linux_amd64.tar.gz -C "$RUNNER_TEMP/bin" harness harness-policy
+      - name: Check the plugin with its policies
+        run: e2e/check.sh policies "$RUNNER_TEMP/policies" .policies/policies "$RUNNER_TEMP/bin"
+      - name: Upload the reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: policies
+          path: ${{ runner.temp }}/policies
           retention-days: 14
           if-no-files-found: ignore
 
@@ -68,7 +131,7 @@ jobs:
       contents: read
 
   notify:
-    needs: [ci, emulator, release-checks]
+    needs: [ci, emulator, policies, release-checks]
     if: always()
     uses: compliance-framework/workflows/.github/workflows/notify-failure.yml@a7d631a9ed7e52407825e03904b15ec6715c95dc # v1.10.0
     with:

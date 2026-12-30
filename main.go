@@ -28,6 +28,9 @@ func (c *PluginConfig) Validate() error {
 	if err := c.validateAuth(); err != nil {
 		return err
 	}
+	if err := c.validateBaseURL(); err != nil {
+		return err
+	}
 	if c.Organization == "" {
 		return errors.New("organization is required")
 	}
@@ -99,7 +102,8 @@ func (l *CompliancePlugin) Configure(req *proto.ConfigureRequest) (*proto.Config
 	if err != nil {
 		return nil, fmt.Errorf("creating GitHub http client: %w", err)
 	}
-	githubClient, err := github.NewClient(github.WithHTTPClient(httpClient))
+	apiURL := l.config.apiURL()
+	githubClient, err := github.NewClient(github.WithHTTPClient(httpClient), github.WithURLs(&apiURL, nil))
 	if err != nil {
 		return nil, fmt.Errorf("creating GitHub client: %w", err)
 	}

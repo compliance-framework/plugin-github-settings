@@ -1,0 +1,39 @@
+// Package collect has one test, which collects everything once from an emulator that is already running. harness run
+// starts it, and says whether the plugin reads all that the emulator's scope has.
+package collect
+
+import (
+	"os"
+	"testing"
+
+	"github.com/compliance-framework/plugin-github-settings/integration/plugintest"
+)
+
+func TestCollectEverything(t *testing.T) {
+	address := os.Getenv("EMU_URL")
+	if address == "" {
+		t.Skip("EMU_URL is not set: harness run starts this test, see the README")
+	}
+	program, err := plugintest.Build(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, config := range map[string]map[string]string{
+		"token": {"token": os.Getenv("EMU_TOKEN"), "collect_ip_allow_list": "true"},
+		"app": {
+			"app_id": os.Getenv("EMU_APP_ID"), "installation_id": os.Getenv("EMU_INSTALLATION_ID"),
+			"private_key_file": os.Getenv("EMU_APP_KEY_FILE"),
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			config["base_url"], config["organization"] = address, plugintest.Organization
+			got := plugintest.Run(t, program, config)
+			if got.Err != nil {
+				t.Fatal(got.Err)
+			}
+			if got.Input == nil {
+				t.Fatal("the plugin sent no evidence")
+			}
+		})
+	}
+}

@@ -18,7 +18,8 @@ make emulator-conformance  # check its answers against GitHub's specifications, 
 
 `go -C emulator tool harness dev --dir .` starts it with the harness's proxy in front, which judges what a client asks.
 
-The CI job `emulator` runs the module's tests and the conformance suite, and checks that every scenario applies.
+The CI job `emulator` runs the module's tests and the conformance suite, and checks that every scenario applies. It then runs
+the plugin against the emulator.
 
 ## Layout
 
@@ -36,9 +37,22 @@ The CI job `emulator` runs the module's tests and the conformance suite, and che
 | `spec/` | **Generated, do not edit.** The parts of GitHub's REST and GraphQL specifications that the scope needs, with their licences (MIT and CC-BY-4.0) and `NOTICE` |
 | `spec.lock` | **Generated, do not edit.** Where the specifications come from, and their checksums |
 
-Outside this folder, `e2e/plugin.yaml` at the root of the repo has the plugin's configuration for a run against the emulator: once with a token and once as a GitHub App. The plugin has no key for GitHub's address, so it needs the harness's forward mode, which sends the plugin's calls to `api.github.com` on to the emulator.
+Outside this folder:
 
-`e2e/scenarios/<check>/` has two scenarios for each check of the policies in [plugin-github-settings-policies](https://github.com/compliance-framework/plugin-github-settings-policies): the check passes on `pass.yaml` and fails on `fail.yaml`. They extend `scenarios/baseline.yaml` here. `harness policy check` takes these files as they are. `harness e2e run` looks for them as `scenarios/<check>/` in the policies' repo, so copy them into a checkout of that repo for that run. A new or changed policy needs its two files added or changed here.
+| Path | What it is |
+|---|---|
+| `integration/` | Tests that run the plugin against the emulator, a module of their own: `make integration-test` |
+| `e2e/plugin.yaml` | The plugin's configuration for the harness, once with a token and once as a GitHub App |
+| `e2e/scenarios/<check>/` | For each check of the policies in [plugin-github-settings-policies](https://github.com/compliance-framework/plugin-github-settings-policies), `pass.yaml`, on which it passes, and `fail.yaml`, on which it fails. They extend `scenarios/baseline.yaml` here |
+| `e2e/checks.json` | The checks of those policies, and the ids of their violations |
+| `e2e/check.sh` | Runs the plugin with the harness, as CI does. `e2e/check.sh collect OUT` says whether the plugin reads all that the scope has. `e2e/check.sh policies OUT POLICIES BIN` says whether each policy finds what its scenarios expect |
+
+A new or changed policy needs its two scenarios, and its line in `e2e/checks.json`, added or changed here. `harness e2e run`
+looks for the scenarios as `scenarios/<check>/` in the policies' repo, so copy them into a checkout of that repo for that run.
+
+For `e2e/check.sh policies`, `harness` and `harness-policy` come from the archive of the
+[harness release](https://github.com/compliance-framework/ccf-plugin-harness/releases) that `go.mod` names, and the agent
+from `go install github.com/compliance-framework/agent@VERSION`, with the version in the plugin's `go.mod`.
 
 ## Operations
 

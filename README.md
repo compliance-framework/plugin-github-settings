@@ -89,7 +89,10 @@ plugins:
       token: "" # Will be read from the CCF_PLUGINS_GITHUB_CONFIG_TOKEN environment variable
       organization: test-org # The name of the organization
       collect_ip_allow_list: false # Set to true only when using a Classic PAT and IP allow-list evidence is required
+      # base_url: https://github.example.com/api/v3/ # Only when the organization is not on github.com
 ```
+
+`base_url` is the address of GitHub's REST API, `https://api.github.com/` by default. For GitHub Enterprise Server it is `https://HOSTNAME/api/v3/`, and the plugin then sends GraphQL queries to `https://HOSTNAME/api/graphql`. The plugin sends its credentials to this address, so use `https`. It has been tried against the emulator in [`emulator/`](emulator/README.md), and not against a GitHub Enterprise Server.
 
 ### GitHub App authentication
 
