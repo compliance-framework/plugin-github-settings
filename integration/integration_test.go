@@ -19,17 +19,17 @@ import (
 var program string
 
 func TestMain(m *testing.M) {
-	kittest.Trap()
 	os.Exit(func() int {
 		dir, err := os.MkdirTemp("", "plugin")
 		if err == nil {
 			defer func() { _ = os.RemoveAll(dir) }()
-			program, err = plugintest.Build(dir)
+			program, err = plugintest.Build(dir) // before Trap, which would keep go from downloading modules
 		}
 		if err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			return 1
 		}
+		kittest.Trap()
 		return m.Run()
 	}())
 }

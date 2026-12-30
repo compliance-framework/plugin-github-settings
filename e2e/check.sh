@@ -32,6 +32,7 @@ finish() {
 }
 trap finish EXIT
 go build -C emulator -o "$work/emulator" ./cmd
+go build -o "$work/plugin" . # for collect too: its test builds the plugin where go can't download modules
 
 # start NAME [SCENARIO] starts an emulator of its own on a free port, writes its credentials to $work/NAME/creds.json, and sets url.
 start() {
@@ -54,8 +55,6 @@ if [ "$mode" = collect ]; then
     --out "$out" -- go -C ../integration test -count=1 -v ./collect
   exit
 fi
-
-go build -o "$work/plugin" .
 
 # check RUN FILE... checks the scenarios with one configuration of e2e/plugin.yaml.
 check() {
