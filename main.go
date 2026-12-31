@@ -8,7 +8,7 @@ import (
 	"github.com/compliance-framework/agent/runner"
 	"github.com/compliance-framework/agent/runner/proto"
 	"github.com/compliance-framework/plugin-github-settings/internal"
-	"github.com/google/go-github/v93/github"
+	"github.com/google/go-github/v94/github"
 	"github.com/hashicorp/go-hclog"
 	goplugin "github.com/hashicorp/go-plugin"
 	"github.com/mitchellh/mapstructure"
@@ -103,7 +103,7 @@ func (l *CompliancePlugin) Configure(req *proto.ConfigureRequest) (*proto.Config
 		return nil, fmt.Errorf("creating GitHub http client: %w", err)
 	}
 	apiURL := l.config.apiURL()
-	githubClient, err := github.NewClient(github.WithHTTPClient(httpClient), github.WithURLs(&apiURL, nil))
+	githubClient, err := github.NewClient(github.WithTransport(httpClient.Transport), github.WithURLs(&apiURL, nil))
 	if err != nil {
 		return nil, fmt.Errorf("creating GitHub client: %w", err)
 	}

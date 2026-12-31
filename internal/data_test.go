@@ -13,7 +13,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/google/go-github/v93/github"
+	"github.com/google/go-github/v94/github"
 	"github.com/hashicorp/go-hclog"
 	"github.com/open-policy-agent/opa/v1/rego"
 )
@@ -24,7 +24,7 @@ func testGithubClient(t *testing.T, handler http.Handler) (*github.Client, func(
 	server := httptest.NewServer(handler)
 	baseURL := server.URL + "/"
 	client, err := github.NewClient(
-		github.WithHTTPClient(server.Client()),
+		github.WithTransport(server.Client().Transport),
 		github.WithURLs(&baseURL, nil),
 	)
 	if err != nil {
