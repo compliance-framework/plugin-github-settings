@@ -1,5 +1,231 @@
 # Changelog
 
+## [0.10.0](https://github.com/compliance-framework/plugin-github-settings/compare/v0.9.0...v0.10.0) (2026-12-31)
+
+
+### ⚠ BREAKING CHANGES
+
+* **deps:** `SponsorshipChanges.Tier` is now a `*SponsorshipTierChange` and `SponsorshipChanges.PrivacyLevel` is now a `*SponsorshipPrivacyLevelChange`. `SponsorshipTier` now holds the fields of a tier instead of `From`.
+    - refactor!: Rename `RepositoriesService.Edit` to `Update` and introduce
+    `UpdateRepositoryRequest`
+    ([#&#8203;4829](https://redirect.github.com/google/go-github/issues/4829))
+    `RepositoriesService.Edit` is renamed to `Update` and
+    takes an `UpdateRepositoryRequest` by value instead of a `*Repository`.
+    - chore!: Remove the closed down Packages and shared storage billing
+    endpoints
+    ([#&#8203;4823](https://redirect.github.com/google/go-github/issues/4823))
+    `BillingService.GetOrganizationPackagesBilling`,
+    `BillingService.GetOrganizationStorageBilling`,
+    `BillingService.GetPackagesBilling`, `BillingService.GetStorageBilling`,
+    `PackagesBilling` and `StorageBilling` are removed.
+    - fix!: Correct DeploymentReviewEvent requestor tag
+    ([#&#8203;4827](https://redirect.github.com/google/go-github/issues/4827))
+    `DeploymentReviewEvent.Requester` is renamed to
+    `DeploymentReviewEvent.Requestor`, and its accessor `GetRequester` to
+    `GetRequestor`.
+    - refactor!: Pass `PullRequestReviewRequest` by value and match it to
+    the OpenAPI schema
+    ([#&#8203;4815](https://redirect.github.com/google/go-github/issues/4815))
+    `PullRequestsService.CreateReview` now takes
+    `PullRequestReviewRequest` by value, `PullRequestReviewRequest.NodeID`
+    is removed, and `DraftReviewComment.Path` and `DraftReviewComment.Body`
+    are now `string`.
+    - fix!: Return a slice from GetOrganizationCustomPropertySchema
+    ([#&#8203;4822](https://redirect.github.com/google/go-github/issues/4822))
+    `EnterpriseService.GetOrganizationCustomPropertySchema`
+    now returns `[]*CustomProperty` instead of
+    `*EnterpriseCustomPropertySchema`.
+    - fix!: Use cursor pagination for custom patterns
+    ([#&#8203;4816](https://redirect.github.com/google/go-github/issues/4816))
+    `SecretScanningCustomPatternListOptions` no longer
+    embeds `ListOptions`; use the new `After` and `Before` cursor fields
+    instead of `Page` and `PerPage`.
+    - fix!: Correct CustomPatternBackfillScan pattern_name JSON tag
+    ([#&#8203;4818](https://redirect.github.com/google/go-github/issues/4818))
+    `CustomPatternBackfillScan.PatternSlug` is renamed to
+    `CustomPatternBackfillScan.PatternName`, and its accessor
+    `GetPatternSlug` to `GetPatternName`.
+    - fix!: Decode PackageVersion rubygems_metadata from package webhooks
+    ([#&#8203;4819](https://redirect.github.com/google/go-github/issues/4819))
+    `PackageVersion.RubyMetadata` (`map[string]any`, tagged
+    `ruby_metadata`) is replaced by `PackageVersion.RubygemsMetadata`
+    (`[]*PackageRubygemsMetadata`, tagged `rubygems_metadata`), and its
+    accessor `GetRubyMetadata` by `GetRubygemsMetadata`.
+    - fix!: Correct RepositoryCodeSecurityConfiguration status JSON tag
+    ([#&#8203;4820](https://redirect.github.com/google/go-github/issues/4820))
+    `RepositoryCodeSecurityConfiguration.State` is renamed
+    to `RepositoryCodeSecurityConfiguration.Status`, and its accessor
+    `GetState` to `GetStatus`.
+    - feat!: Add user Copilot Space and resources endpoints
+    ([#&#8203;4805](https://redirect.github.com/google/go-github/issues/4805))
+    `CreateOrganizationCopilotSpaceRequest` and
+    `UpdateOrganizationCopilotSpaceRequest` are renamed to
+    `CreateCopilotSpaceRequest` and `UpdateCopilotSpaceRequest`.
+    - fix!: Correct EnterpriseTeam members_url JSON tag
+    ([#&#8203;4812](https://redirect.github.com/google/go-github/issues/4812))
+    `EnterpriseTeam.MemberURL` is renamed to
+    `EnterpriseTeam.MembersURL`, and its accessor `GetMemberURL` to
+    `GetMembersURL`.
+    - refactor!: Rename `PagesUpdate` and `PagesUpdateWithoutCNAME` to
+    `UpdatePagesRequest` and `UpdatePagesGHESRequest` and pass them by value
+    ([#&#8203;4809](https://redirect.github.com/google/go-github/issues/4809))
+    `PagesUpdate` and `PagesUpdateWithoutCNAME` are renamed
+    to `UpdatePagesRequest` and `UpdatePagesGHESRequest`, and
+    `RepositoriesService.UpdatePages` and `UpdatePagesGHES` now take them by
+    value.
+    - refactor!: Rename `ProtectionRequest` to
+    `UpdateBranchProtectionRequest` and pass it by value
+    ([#&#8203;4803](https://redirect.github.com/google/go-github/issues/4803))
+    `ProtectionRequest` is renamed to
+    `UpdateBranchProtectionRequest` and
+    `RepositoriesService.UpdateBranchProtection` now takes it by value; its
+    `RequireLinearHistory` field is renamed to `RequiredLinearHistory` and
+    its `RequiredStatusChecks` field is now the new
+    `ProtectionRequiredStatusChecksRequest`, and the `Contexts` and `Checks`
+    fields of `RequiredStatusChecks` are now plain slices.
+    - refactor!: Rename `RequiredStatusChecksRequest` to
+    `UpdateRequiredStatusChecksRequest` and pass it by value
+    ([#&#8203;4801](https://redirect.github.com/google/go-github/issues/4801))
+    `RequiredStatusChecksRequest` is renamed to
+    `UpdateRequiredStatusChecksRequest` and
+    `RepositoriesService.UpdateRequiredStatusChecks` now takes it by value.
+    - refactor!: Rename `PullRequestReviewsEnforcementUpdate` to
+    `UpdatePullRequestReviewEnforcementRequest` and pass it by value
+    ([#&#8203;4798](https://redirect.github.com/google/go-github/issues/4798))
+    `PullRequestReviewsEnforcementUpdate` is renamed to
+    `UpdatePullRequestReviewEnforcementRequest` and
+    `RepositoriesService.UpdatePullRequestReviewEnforcement` now takes it by
+    value; its `BypassPullRequestAllowancesRequest` and
+    `DismissalRestrictionsRequest` fields are renamed to
+    `BypassPullRequestAllowances` and `DismissalRestrictions`, and its
+    `RequiredApprovingReviewCount` field is now `*int`.
+    - fix!: Use User for Discussion.AnswerChosenBy
+    ([#&#8203;4770](https://redirect.github.com/google/go-github/issues/4770))
+    `Discussion.AnswerChosenBy` is now `*User` instead of
+    `*string`, and `GetAnswerChosenBy` returns `*User`.
+    - fix!: Use cursor pagination for ListAttestations
+    ([#&#8203;4755](https://redirect.github.com/google/go-github/issues/4755))
+    `ListAttestations` and `ListAttestationsIter` on
+    `OrganizationsService`, `RepositoriesService` and `UsersService` now
+    take `*ListCursorOptions` instead of `*ListOptions`; callers passing
+    `&ListOptions{PerPage: n}` should pass `&ListCursorOptions{PerPage: n}`
+    (`nil` still works).
+    - feat!: Add `Status` filter to `ListHookDeliveries`
+    ([#&#8203;4730](https://redirect.github.com/google/go-github/issues/4730))
+    `AppsService.ListHookDeliveries`,
+    `OrganizationsService.ListHookDeliveries` and
+    `RepositoriesService.ListHookDeliveries` (and their `Iter` variants) now
+    take `*ListHookDeliveriesOptions` instead of `*ListCursorOptions`.
+    - fix!: Correct Invitation invitation_teams_url JSON tag
+    ([#&#8203;4738](https://redirect.github.com/google/go-github/issues/4738))
+    `Invitation.InvitationTeamURL` is renamed to
+    `Invitation.InvitationTeamsURL`, and its accessor `GetInvitationTeamURL`
+    to `GetInvitationTeamsURL`.
+    - refactor!: Rename `CustomDeploymentProtectionRuleRequest` to
+    `CreateCustomDeploymentProtectionRuleRequest` and pass it by value
+    ([#&#8203;4712](https://redirect.github.com/google/go-github/issues/4712))
+    `CustomDeploymentProtectionRuleRequest` is renamed to
+    `CreateCustomDeploymentProtectionRuleRequest`;
+    `RepositoriesService.CreateCustomDeploymentProtectionRule` now takes it
+    by value.
+    - refactor!: Rename `MaintenanceOptions` to
+    `SetMaintenanceStatusRequest` and `CreateMaintenance` to
+    `SetMaintenanceStatus`, and pass it by value
+    ([#&#8203;4708](https://redirect.github.com/google/go-github/issues/4708))
+    `MaintenanceOptions` is renamed to
+    `SetMaintenanceStatusRequest`; `EnterpriseService.CreateMaintenance` is
+    renamed to `SetMaintenanceStatus`, drops its `enable` parameter in favor
+    of `SetMaintenanceStatusRequest.Enabled`, and takes the request by
+    value.
+    - fix!: Remove fields that can no longer be updated from
+    `EnterpriseUpdateBudget`
+    ([#&#8203;4699](https://redirect.github.com/google/go-github/issues/4699))
+    `EnterpriseUpdateBudget.BudgetScope`,
+    `EnterpriseUpdateBudget.BudgetEntityName`,
+    `EnterpriseUpdateBudget.BudgetType`, and
+    `EnterpriseUpdateBudget.BudgetProductSKU` are removed because the
+    "Update a budget" request schema no longer has them.
+    - refactor!: Add `SetThreadSubscriptionRequest` and
+    `SetRepositorySubscriptionRequest` and pass them by value
+    ([#&#8203;4707](https://redirect.github.com/google/go-github/issues/4707))
+    `ActivityService.SetThreadSubscription` now takes a
+    `SetThreadSubscriptionRequest` by value and
+    `ActivityService.SetRepositorySubscription` now takes a
+    `SetRepositorySubscriptionRequest` by value instead of `*Subscription`.
+    - refactor!: Rename `ChecksService` `...Options` body types to
+    `...Request` and `SetCheckSuitePreferences` to
+    `UpdateCheckSuitePreferences`
+    ([#&#8203;4704](https://redirect.github.com/google/go-github/issues/4704))
+    `CreateCheckRunOptions`, `UpdateCheckRunOptions`,
+    `CheckSuitePreferenceOptions`, and `CreateCheckSuiteOptions` are renamed
+    to `CreateCheckRunRequest`, `UpdateCheckRunRequest`,
+    `UpdateCheckSuitePreferencesRequest`, and `CreateCheckSuiteRequest`;
+    `ChecksService.SetCheckSuitePreferences` is renamed to
+    `ChecksService.UpdateCheckSuitePreferences`;
+    `UpdateCheckRunRequest.Name` is now `*string`;
+    `CreateCheckSuiteRequest.HeadBranch` is removed;
+    `AutoTriggerCheck.AppID` is now `int64` and `AutoTriggerCheck.Setting`
+    is now `bool`.
+    - refactor!: Rename `InstallationTokenOptions` to
+    `CreateInstallationTokenRequest`, pass it by value, and remove
+    `CreateInstallationTokenListRepos`
+    ([#&#8203;4700](https://redirect.github.com/google/go-github/issues/4700))
+    `InstallationTokenOptions` is renamed to
+    `CreateInstallationTokenRequest` and
+    `AppsService.CreateInstallationToken` now takes it by value;
+    `AppsService.CreateInstallationTokenListRepos` and
+    `InstallationTokenListRepoOptions` are removed in favor of
+    `AppsService.CreateInstallationToken`, whose
+    `CreateInstallationTokenRequest.RepositoryIDs` now uses `omitzero` so an
+    empty slice is sent as `[]`.
+    - refactor!: Add `ProvisionAndInviteSCIMUserRequest` and pass it by
+    value to `ProvisionAndInviteSCIMUser`
+    ([#&#8203;4697](https://redirect.github.com/google/go-github/issues/4697))
+    `SCIMService.ProvisionAndInviteSCIMUser` now takes a
+    new `ProvisionAndInviteSCIMUserRequest` by value instead of
+    `*SCIMUserAttributes`.
+    - refactor!: Rename `UpdateDefaultSetupConfigurationOptions` to
+    `UpdateDefaultSetupConfigurationRequest` and pass it by value
+    ([#&#8203;4694](https://redirect.github.com/google/go-github/issues/4694))
+    `UpdateDefaultSetupConfigurationOptions` is renamed to
+    `UpdateDefaultSetupConfigurationRequest` and is passed by value to
+    `CodeScanningService.UpdateDefaultSetupConfiguration`; its `State` field
+    is now `*string`.
+    - refactor!: Pass workflow settings by value
+    ([#&#8203;4679](https://redirect.github.com/google/go-github/issues/4679))
+    Callers must use `WorkflowsPermissionsRequest` values
+    instead of `*WorkflowsPermissionsOpt`.
+    - feat!: Add Copilot content exclusion set and enterprise endpoints
+    ([#&#8203;4675](https://redirect.github.com/google/go-github/issues/4675))
+    `CopilotOrganizationContentExclusionDetails` is renamed
+    to `CopilotContentExclusionDetails`.
+    - refactor!: Rename `CodeScanningAlertState` and `DependabotAlertState`
+    to `...Request` and pass them by value
+    ([#&#8203;4617](https://redirect.github.com/google/go-github/issues/4617))
+    `CodeScanningAlertState` and `DependabotAlertState` are
+    renamed to `UpdateCodeScanningAlertRequest` and
+    `UpdateDependabotAlertRequest` and are passed by value to
+    `CodeScanningService.UpdateAlert` and `DependabotService.UpdateAlert`;
+    their `State` fields are now `*string`.
+    - feat!: Add token source for generic auth logic
+    ([#&#8203;4637](https://redirect.github.com/google/go-github/issues/4637))
+    `BasicAuthTransport`,
+    `UnauthenticatedRateLimitedTransport` & `WithHTTPClient` have been
+    removed as they do not fit with the required behaviour to only
+    authenticate requests for specific endpoints. `CheckRedirect` and `Jar`
+    are no longer supported.
+    - refactor!: Split `CreateOrUpdateIssueTypesOptions` into
+    `CreateIssueTypeRequest` and `UpdateIssueTypeRequest` and pass by value
+    ([#&#8203;4615](https://redirect.github.com/google/go-github/issues/4615))
+    `CreateOrUpdateIssueTypesOptions` is split into
+    `CreateIssueTypeRequest` and `UpdateIssueTypeRequest`;
+    `OrganizationsService.CreateIssueType` and `UpdateIssueType` now take
+    them by value; `IsPrivate` is removed.
+
+### Bug Fixes
+
+* **deps:** update module github.com/google/go-github/v93 to v94 ([#60](https://github.com/compliance-framework/plugin-github-settings/issues/60)) ([b4508f9](https://github.com/compliance-framework/plugin-github-settings/commit/b4508f971b34e42323772221e07cd8a024d0c65b))
+
 ## [0.9.0](https://github.com/compliance-framework/plugin-github-settings/compare/v0.8.1...v0.9.0) (2026-12-30)
 
 
